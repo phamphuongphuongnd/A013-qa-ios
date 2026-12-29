@@ -1,0 +1,10 @@
+{
+  "platforms": ["android", "apple"],
+  "android": {
+    "modules": ["com.mandaglobalvn.warblebox.dsp.WarbleDspModule"]
+  },
+  "apple": {
+    "modules": ["WarbleDspModule"],
+    "podspecPath": "WarbleDsp.podspec"
+  }
+}

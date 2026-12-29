@@ -1,0 +1,4 @@
+male_s1	my friend sent me a funny message this morning and we laughed about it all day long before we went to the park to play with the dog and eat some ice cream
+male_s2	please call me back when you get home tonight because i left the keys on the kitchen table next to the water so do not forget to bring them when you come over
+female_s1	my friend sent me a funny message this morning and we laughed about it all day long before we went to the park to play with the dog and eat some ice cream
+female_s2	please call me back when you get home tonight because i left the keys on the kitchen table next to the water so do not forget to bring them when you come over

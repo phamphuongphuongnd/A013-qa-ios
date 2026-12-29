@@ -1,0 +1,184 @@
+{
+  "expo": {
+    "name": "Warblebox",
+    "slug": "warblebox",
+    "version": "1.0.0",
+    "orientation": "portrait",
+    "scheme": "warblebox",
+    "userInterfaceStyle": "automatic",
+    "icon": "./assets/images/icon.png",
+    "ios": {
+      "bundleIdentifier": "com.mandaglobalvn.warblebox",
+      "buildNumber": "1",
+      "supportsTablet": true,
+      "requireFullScreen": true,
+      "infoPlist": {
+        "ITSAppUsesNonExemptEncryption": false
+      },
+      "privacyManifests": {
+        "NSPrivacyTracking": false,
+        "NSPrivacyTrackingDomains": [],
+        "NSPrivacyCollectedDataTypes": [],
+        "NSPrivacyAccessedAPITypes": [
+          {
+            "NSPrivacyAccessedAPIType": "NSPrivacyAccessedAPICategoryFileTimestamp",
+            "NSPrivacyAccessedAPITypeReasons": [
+              "C617.1",
+              "3B52.1"
+            ]
+          },
+          {
+            "NSPrivacyAccessedAPIType": "NSPrivacyAccessedAPICategoryUserDefaults",
+            "NSPrivacyAccessedAPITypeReasons": [
+              "CA92.1"
+            ]
+          },
+          {
+            "NSPrivacyAccessedAPIType": "NSPrivacyAccessedAPICategorySystemBootTime",
+            "NSPrivacyAccessedAPITypeReasons": [
+              "35F9.1"
+            ]
+          },
+          {
+            "NSPrivacyAccessedAPIType": "NSPrivacyAccessedAPICategoryDiskSpace",
+            "NSPrivacyAccessedAPITypeReasons": [
+              "E174.1"
+            ]
+          }
+        ]
+      }
+    },
+    "android": {
+      "package": "com.mandaglobalvn.warblebox",
+      "versionCode": 1,
+      "adaptiveIcon": {
+        "foregroundImage": "./assets/images/adaptive-icon.png",
+        "backgroundImage": "./assets/images/adaptive-icon-background.png",
+        "monochromeImage": "./assets/images/adaptive-icon-monochrome.png",
+        "backgroundColor": "#FF5A3C"
+      },
+      "predictiveBackGestureEnabled": false,
+      "allowBackup": false,
+      "permissions": [
+        "android.permission.RECORD_AUDIO"
+      ],
+      "blockedPermissions": [
+        "android.permission.CAMERA",
+        "android.permission.READ_EXTERNAL_STORAGE",
+        "android.permission.WRITE_EXTERNAL_STORAGE",
+        "android.permission.MANAGE_EXTERNAL_STORAGE",
+        "android.permission.READ_MEDIA_IMAGES",
+        "android.permission.READ_MEDIA_VIDEO",
+        "android.permission.READ_MEDIA_AUDIO",
+        "android.permission.READ_MEDIA_VISUAL_USER_SELECTED",
+        "android.permission.ACCESS_MEDIA_LOCATION",
+        "android.permission.WRITE_SETTINGS",
+        "android.permission.ACCESS_FINE_LOCATION",
+        "android.permission.ACCESS_COARSE_LOCATION",
+        "android.permission.ACCESS_BACKGROUND_LOCATION",
+        "android.permission.READ_CONTACTS",
+        "android.permission.WRITE_CONTACTS",
+        "android.permission.GET_ACCOUNTS",
+        "android.permission.READ_PHONE_STATE",
+        "android.permission.SCHEDULE_EXACT_ALARM",
+        "android.permission.USE_EXACT_ALARM",
+        "com.android.vending.BILLING"
+      ]
+    },
+    "plugins": [
+      [
+        "./plugins/withIosStorePlist",
+        {
+          "purposeStrings": {
+            "NSMicrophoneUsageDescription": "Warblebox uses the microphone to record clips you choose to change. Recordings stay on your iPhone.",
+            "NSCameraUsageDescription": "Warblebox does not use the camera and never asks for it.",
+            "NSPhotoLibraryUsageDescription": "Warblebox does not read your photo library. Choosing a video uses the system picker."
+          }
+        }
+      ],
+      "expo-router",
+      "expo-sqlite",
+      "expo-localization",
+      "expo-sharing",
+      "expo-image",
+      [
+        "expo-image-picker",
+        {
+          "photosPermission": false,
+          "cameraPermission": false,
+          "microphonePermission": "Warblebox uses the microphone to record clips you choose to change. Recordings stay on your iPhone."
+        }
+      ],
+      [
+        "./plugins/withNotifications",
+        {
+          "enabled": false
+        }
+      ],
+      [
+        "./plugins/withAppLock",
+        {
+          "enabled": false,
+          "blockScreenshots": false
+        }
+      ],
+      "./plugins/withReleasePermissions",
+      "./plugins/withProguardRules",
+      [
+        "expo-splash-screen",
+        {
+          "backgroundColor": "#FBF8F3",
+          "dark": {
+            "backgroundColor": "#121217"
+          },
+          "android": {
+            "image": "./assets/images/splash-icon.png",
+            "imageWidth": 132,
+            "resizeMode": "contain",
+            "backgroundColor": "#FBF8F3",
+            "dark": {
+              "image": "./assets/images/splash-icon.png",
+              "backgroundColor": "#121217"
+            }
+          },
+          "ios": {
+            "image": "./assets/images/splash-icon.png",
+            "imageWidth": 132,
+            "resizeMode": "contain",
+            "backgroundColor": "#FBF8F3",
+            "dark": {
+              "image": "./assets/images/splash-icon.png",
+              "backgroundColor": "#121217"
+            }
+          }
+        }
+      ],
+      "./plugins/withSplashNoHandover",
+      "./plugins/withConfigChanges",
+      "./plugins/withTabletRotation",
+      [
+        "expo-font",
+        {
+          "fonts": [
+            "./assets/fonts/Gabarito-SemiBold.ttf",
+            "./assets/fonts/Gabarito-Bold.ttf",
+            "./assets/fonts/Figtree-Medium.ttf",
+            "./assets/fonts/Figtree-SemiBold.ttf"
+          ]
+        }
+      ],
+      [
+        "expo-navigation-bar",
+        {
+          "enforceContrast": false
+        }
+      ],
+      "@react-native-community/datetimepicker",
+      "./plugins/withDialogAccent"
+    ],
+    "experiments": {
+      "typedRoutes": true,
+      "reactCompiler": true
+    }
+  }
+}

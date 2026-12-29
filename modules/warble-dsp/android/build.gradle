@@ -1,0 +1,45 @@
+plugins {
+  id 'com.android.library'
+  id 'expo-module-gradle-plugin'
+}
+
+group = 'com.mandaglobalvn.warblebox'
+version = '1.0.0'
+
+// Same ABI list as the app build (-PreactNativeArchitectures=x86_64 for an emulator APK); all four otherwise.
+def abis = (findProperty('reactNativeArchitectures') ?: 'armeabi-v7a,arm64-v8a,x86,x86_64').toString().split(',').collect { it.trim() }
+
+android {
+  namespace "com.mandaglobalvn.warblebox.dsp"
+  defaultConfig {
+    versionCode 1
+    versionName '1.0.0'
+    testInstrumentationRunner 'androidx.test.runner.AndroidJUnitRunner'
+    externalNativeBuild {
+      cmake {
+        arguments '-DANDROID_STL=c++_static'
+        cppFlags '-std=c++17'
+      }
+    }
+    ndk { abiFilters(*abis) }
+  }
+  externalNativeBuild {
+    cmake {
+      path 'CMakeLists.txt'
+      version '3.22.1'
+    }
+  }
+  // Instrumented test voice (spike/dsp/test-audio, TTS — no real person's voice in git).
+  sourceSets { androidTest { assets.srcDirs += file("$projectDir/../../../spike/dsp/test-audio") } }
+  buildTypes {
+    // The DSP is far too slow without optimisation; debug APKs (dev client) get the release-built core as well.
+    debug { externalNativeBuild { cmake { arguments '-DCMAKE_BUILD_TYPE=Release' } } }
+  }
+}
+
+dependencies {
+  implementation 'com.facebook.react:react-android'
+  testImplementation 'junit:junit:4.13.2'
+  androidTestImplementation 'androidx.test:runner:1.6.2'
+  androidTestImplementation 'androidx.test.ext:junit:1.2.1'
+}

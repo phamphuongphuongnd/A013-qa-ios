@@ -1,0 +1,54 @@
+# DSP core on Apple: builds spike/dsp/core for the iOS simulator (arm64) + iOS device (static lib, size only),
+# runs warble-cli on the synthetic test WAVs inside a booted simulator, and uploads the renders + timings.
+# Compare locally with the PC / A13 renders:
+#   gh run download <run-id> -n dsp-ios -D spike/dsp/out/ios
+#   python -I spike/dsp/measure/compare.py spike/dsp/out/pc spike/dsp/out/ios/ios-sim
+# Manual only (workflow_dispatch). NOT run in the private app repo (macOS minutes ×10): run it from the public QA
+# snapshot repo chosen by the owner. One macOS job.
+name: dsp-ios
+on: workflow_dispatch
+concurrency:
+  group: dsp-ios-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  dsp:
+    runs-on: macos-15
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build (iOS simulator CLI + iOS device lib)
+        working-directory: spike/dsp/core
+        run: |
+          set -eux
+          cmake -S . -B build/ios-sim -DCMAKE_SYSTEM_NAME=iOS -DCMAKE_OSX_SYSROOT=iphonesimulator \
+            -DCMAKE_OSX_ARCHITECTURES=arm64 -DCMAKE_OSX_DEPLOYMENT_TARGET=15.1 -DCMAKE_BUILD_TYPE=Release
+          cmake --build build/ios-sim -j 3
+          cmake -S . -B build/ios-dev -DCMAKE_SYSTEM_NAME=iOS -DCMAKE_OSX_SYSROOT=iphoneos \
+            -DCMAKE_OSX_ARCHITECTURES=arm64 -DCMAKE_OSX_DEPLOYMENT_TARGET=15.1 -DCMAKE_BUILD_TYPE=Release -DWARBLE_BUILD_CLI=OFF
+          cmake --build build/ios-dev -j 3
+          ls -l build/ios-dev/libwarble_core.a build/ios-sim/warble-cli
+          lipo -info build/ios-sim/warble-cli
+      - name: Run in a booted iOS simulator
+        run: |
+          set -eux
+          UDID=$(xcrun simctl list devices available -j | python3 -c "import json,sys;d=json.load(sys.stdin)['devices'];print(next(x['udid'] for k,v in d.items() if 'iOS' in k for x in v if x['name'].startswith('iPhone')))")
+          xcrun simctl boot "$UDID" || true
+          xcrun simctl bootstatus "$UDID" -b
+          CLI="$PWD/spike/dsp/core/build/ios-sim/warble-cli"
+          OUT="$PWD/out/ios-sim"; mkdir -p "$OUT"
+          echo "input,effect,in_s,out_s,first_chunk_ms,total_ms" > "$OUT/timing.csv"
+          for f in spike/dsp/test-audio/*.wav; do
+            b=$(basename "$f" .wav); mkdir -p "$OUT/$b"
+            xcrun simctl spawn "$UDID" "$CLI" render "$PWD/$f" "$OUT/$b" | tail -n +2 | sed "s/^/$b,/" >> "$OUT/timing.csv"
+          done
+          # 10-minute clip (male_s1 looped), key effects, timing only
+          xcrun simctl spawn "$UDID" "$CLI" render "$PWD/spike/dsp/test-audio/male_s1.wav" - \
+            --effects chipmunk,deeper_voice,robot,cave,old_phone,underwater,reverse,alien,megaphone,choir \
+            --loop-to-seconds 600 > "$OUT/timing600.csv"
+          cat "$OUT/timing.csv" "$OUT/timing600.csv"
+          ls -l spike/dsp/core/build/ios-dev/libwarble_core.a | tee "$OUT/lib-size.txt"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: dsp-ios
+          path: out/
+          retention-days: 7

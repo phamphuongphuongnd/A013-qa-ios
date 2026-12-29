@@ -1,0 +1,8 @@
+{
+  "name": "warble-audio-io",
+  "version": "1.0.0",
+  "private": true,
+  "main": "index.ts",
+  "types": "index.ts",
+  "description": "Warblebox audio in/out: microphone recording (mono WAV, interruptions, rescue after a kill), import of audio files and video sound tracks, AAC M4A encode, simple file player, ringtones (Android) / Save to Files (iOS), free space"
+}

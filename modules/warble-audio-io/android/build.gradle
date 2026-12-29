@@ -1,0 +1,27 @@
+plugins {
+  id 'com.android.library'
+  id 'expo-module-gradle-plugin'
+}
+
+group = 'com.mandaglobalvn.warblebox'
+version = '1.0.0'
+
+android {
+  namespace "com.mandaglobalvn.warblebox.audioio"
+  buildFeatures { buildConfig true }
+  defaultConfig {
+    versionCode 1
+    versionName '1.0.0'
+    // QA builds only (EXPO_PUBLIC_DEV_BENCH=1, like the JS dev screens): a recording may read a WAV queued in
+    // <external files>/qa-audio/queue.txt instead of the mic (emulators have no real one). Store builds: false → R8 drops
+    // QaAudioQueue / QaWavSource (check: `grep -c qa-audio` on the release dex = 0).
+    buildConfigField 'boolean', 'QA_AUDIO', (System.getenv('EXPO_PUBLIC_DEV_BENCH') == '1').toString()
+  }
+  testOptions {
+    unitTests.returnDefaultValues = true
+  }
+}
+
+dependencies {
+  testImplementation 'junit:junit:4.13.2'
+}

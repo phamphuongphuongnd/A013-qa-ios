@@ -1,0 +1,3 @@
+# build outputs of the module (Gradle / CMake)
+android/.cxx/
+android/build/

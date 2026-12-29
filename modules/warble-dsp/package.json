@@ -1,0 +1,6 @@
+{
+  "name": "warble-dsp",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Warblebox DSP: 25 voices + 6 backgrounds in a shared C++ core (cpp/), chunked preview player (Android AudioTrack / iOS AVAudioEngine), full render to WAV, peaks"
+}

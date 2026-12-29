@@ -1,0 +1,25 @@
+{
+  "skip": "Skip",
+  "next": "Next",
+  "back": "Back",
+  "start": "Let’s go",
+  "page": "Page {{page}} of {{total}}",
+  "failed": "Couldn't save that. Try again.",
+  "pages": {
+    "voices": {
+      "title": "Record once, hear it 25 ways",
+      "body": "Say something, then tap a voice. Chipmunk, giant, robot, cave, underwater and more."
+    },
+    "share": {
+      "title": "Share the fun",
+      "body": "Send clips to friends, make a sound-wave video, or set one as your ringtone."
+    },
+    "honest": {
+      "title": "Good to know",
+      "body": "Warblebox changes clips you record or open. It can’t change your voice live in calls or games.\nNo ads. No account. Your clips stay on this phone.\nWorks offline.",
+      "line1": "Warblebox changes clips you record or open. It can’t change your voice live in calls or games.",
+      "line2": "No ads. No account. Your clips stay on this phone.",
+      "line3": "Works offline."
+    }
+  }
+}
