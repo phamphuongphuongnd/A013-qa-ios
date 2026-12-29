@@ -6,10 +6,10 @@ name: video-no-sound
 - tapOn:
     id: "choose-video"
 - extendedWaitUntil:
-    visible: ".*seconds.*|.*Video.*|Cancel"
+    visible: "Video, .*|Cancel"
     timeout: 30000
 - tapOn:
-    text: ".*2 seconds.*"
+    text: "Video, two seconds.*"
 - extendedWaitUntil:
     visible: "This video has no sound.*"
     timeout: 60000

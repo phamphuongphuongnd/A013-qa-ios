@@ -7,11 +7,12 @@ name: video-with-sound
 - tapOn:
     id: "choose-video"
 - extendedWaitUntil:
-    visible: ".*seconds.*|.*Video.*|Cancel"
+    visible: "Video, .*|Cancel"
     timeout: 30000
 - takeScreenshot: tc405a-01-picker
+# The grid cells read "Video, four seconds, December 29, …" (PHPicker accessibility label).
 - tapOn:
-    text: ".*4 seconds.*"
+    text: "Video, four seconds.*"
 - extendedWaitUntil:
     visible:
       id: "tile-chipmunk"

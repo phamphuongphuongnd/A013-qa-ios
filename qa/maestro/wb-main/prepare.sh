@@ -20,9 +20,23 @@ w.writeframes(bytes(frames)); w.close()
 PY
 afconvert -f m4af -d aac "$W/tone.wav" "$W/tone.m4a" || echo "::warning::afconvert failed"
 xcrun swift "$HERE/make-video.swift" "$W/sound.mp4" 4 "$W/tone.m4a" || echo "::warning::make-video (sound) failed"
+# 2 minutes with sound at 2 frames per second: long enough that "Create video" is still running when Cancel is tapped (TC-406).
+python3 - "$W/long.wav" <<'PY'
+import math, struct, sys, wave
+rate, secs = 22050, 120
+w = wave.open(sys.argv[1], "wb"); w.setnchannels(1); w.setsampwidth(2); w.setframerate(rate)
+fr = bytearray()
+for i in range(rate * secs):
+    t = i / rate
+    s = math.sin(2 * math.pi * (150 + 50 * math.sin(2 * math.pi * 0.6 * t)) * t) * (0.5 + 0.5 * math.sin(2 * math.pi * 2.3 * t))
+    fr += struct.pack("<h", int(0.25 * s * 32767))
+w.writeframes(bytes(fr)); w.close()
+PY
+afconvert -f m4af -d aac "$W/long.wav" "$W/long.m4a" || echo "::warning::afconvert long failed"
+xcrun swift "$HERE/make-video.swift" "$W/long.mp4" 120 "$W/long.m4a" 2 || echo "::warning::make-video (long) failed"
 xcrun swift "$HERE/make-video.swift" "$W/silent.mp4" 2 || echo "::warning::make-video (silent) failed"
 ls -l "$W"
-for f in sound silent; do
+for f in sound silent long; do
   [ -f "$W/$f.mp4" ] && { xcrun simctl addmedia "$UDID" "$W/$f.mp4" && echo "added $f.mp4"; } || echo "::warning::$f.mp4 missing"
 done
 # What the files really contain (tracks), for the evidence.

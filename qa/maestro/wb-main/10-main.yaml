@@ -79,9 +79,9 @@ name: main-flow
 - tapOn:
     text: "Close"
     optional: true
+# The sheet fills the lower 45 %: a tap on the dimmed part above it closes it.
 - tapOn:
-    point: "50%,6%"
-    optional: true
+    point: "50%,15%"
 - extendedWaitUntil:
     visible:
       id: "clip-share"

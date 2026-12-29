@@ -26,9 +26,10 @@ name: save-to-files
     visible: "Save|Cancel|Move|Done"
     timeout: 30000
 - takeScreenshot: tc404-03-picker
+# The export sheet ("Save as <clip name>", On My iPhone) has Save top right and no Cancel at its root: Save puts the file in
+# the folder it opens in (On My iPhone), the app is back on S-07.
 - tapOn:
-    text: "Cancel"
-    optional: true
+    text: "Save"
 - extendedWaitUntil:
     visible:
       id: "clip-save-files"

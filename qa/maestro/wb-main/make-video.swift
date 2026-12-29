@@ -1,5 +1,5 @@
 // A 320x240 H.264 MP4 of <seconds> s (moving gradient); with an AAC file as 3rd argument the audio is muxed in.
-//   xcrun swift make-video.swift <out.mp4> <seconds> [audio.m4a]
+//   xcrun swift make-video.swift <out.mp4> <seconds> [audio.m4a [frames per second, default 30]]
 // (A002's make-clip.swift + a passthrough mux with AVMutableComposition; the older synchronous track APIs on purpose:
 //  they work in a plain script without async / main-actor traps.)
 import AVFoundation
@@ -14,7 +14,7 @@ let videoURL = audioURL == nil ? finalURL : finalURL.deletingLastPathComponent()
 try? FileManager.default.removeItem(at: finalURL)
 try? FileManager.default.removeItem(at: videoURL)
 
-let w = 320, h = 240, fps: Int32 = 30, frames = seconds * 30
+let w = 320, h = 240, fps: Int32 = args.count > 4 ? Int32(args[4]) ?? 30 : 30, frames = seconds * Int(fps)
 let writer = try AVAssetWriter(outputURL: videoURL, fileType: .mp4)
 let input = AVAssetWriterInput(mediaType: .video, outputSettings: [
   AVVideoCodecKey: AVVideoCodecType.h264, AVVideoWidthKey: w, AVVideoHeightKey: h,
