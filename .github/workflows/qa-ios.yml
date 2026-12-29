@@ -177,7 +177,8 @@ jobs:
           # (qa/check-store-config.sh checks the built app in full afterwards)
           /usr/libexec/PlistBuddy -c 'Print :NSCameraUsageDescription' "$PLIST" | grep -qi 'does not use the camera' || { echo "::error::camera string must say the app does not use the camera"; exit 1; }
           /usr/libexec/PlistBuddy -c 'Print :NSPhotoLibraryUsageDescription' "$PLIST" | grep -qi 'does not read your photo library' || { echo "::error::photo string must say the app does not read the library"; exit 1; }
-          for k in NSPhotoLibraryAddUsageDescription NSLocationWhenInUseUsageDescription NSLocationAlwaysUsageDescription NSUserTrackingUsageDescription NSContactsUsageDescription NSLocalNetworkUsageDescription NSBonjourServices; do
+          # NSPhotoLibraryAddUsageDescription is allowed: saving a made video to Photos (wt/release)
+          for k in NSLocationWhenInUseUsageDescription NSLocationAlwaysUsageDescription NSUserTrackingUsageDescription NSContactsUsageDescription NSLocalNetworkUsageDescription NSBonjourServices; do
             if /usr/libexec/PlistBuddy -c "Print :$k" "$PLIST" >/dev/null 2>&1; then echo "::error::$k must not be declared"; exit 1; fi
           done
 

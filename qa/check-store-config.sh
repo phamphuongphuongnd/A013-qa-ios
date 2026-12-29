@@ -30,16 +30,18 @@ say "URL schemes      = $(pb CFBundleURLTypes "$PL" | grep -v 'Dict\|Array\|}\|)
 # Honest "not used" strings: expo-image-picker's binary references the camera and the photo library (ITMS-90683),
 # the app asks for neither (system picker). App lock block (plugins/withAppLock.js): the app's own Face ID purpose —
 # on: "…uses Face ID to unlock the app…", off: "…does not use Face ID".
-KEYS="NSCameraUsageDescription NSFaceIDUsageDescription NSPhotoLibraryUsageDescription"
-# expo-background-task (weekly backup): BGTaskScheduler processing + background fetch, nothing else.
-BG_MODES="fetch processing"
-say "== Info.plist: permission strings (only the honest 'not used' ones)"
+# Warblebox records the voice (NSMicrophoneUsageDescription) and may save a made video to Photos (NSPhotoLibraryAddUsageDescription).
+KEYS="NSCameraUsageDescription NSFaceIDUsageDescription NSMicrophoneUsageDescription NSPhotoLibraryAddUsageDescription NSPhotoLibraryUsageDescription"
+# No background mode: a recording stops and is saved when the app leaves the screen (no backup task since the starter cleanup).
+BG_MODES=""
+say "== Info.plist: permission strings (microphone + the honest 'not used' ones)"
 purpose() { # <key> <phrase the string must contain>
   local V; V=$(pb "$1" "$PL")
   if [ -z "$V" ]; then bad "$1 missing"; return; fi
   say "$1 = $V"
   echo "$V" | grep -qi "$2" || bad "$1 must say: $2"
 }
+purpose NSMicrophoneUsageDescription 'microphone'
 purpose NSCameraUsageDescription 'does not use the camera'
 purpose NSPhotoLibraryUsageDescription 'does not read your photo library'
 purpose NSFaceIDUsageDescription 'Face ID'
