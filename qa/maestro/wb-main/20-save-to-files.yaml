@@ -28,8 +28,9 @@ name: save-to-files
 - takeScreenshot: tc404-03-picker
 # The export sheet ("Save as <clip name>", On My iPhone) has Save top right and no Cancel at its root: Save puts the file in
 # the folder it opens in (On My iPhone), the app is back on S-07.
+# "Save" is not in Maestro's tree (the picker is a remote view; only Cancel-less chrome shows): tap where the blue button is.
 - tapOn:
-    text: "Save"
+    point: "86%,12%"
 - extendedWaitUntil:
     visible:
       id: "clip-save-files"
