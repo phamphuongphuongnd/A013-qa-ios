@@ -1,7 +1,7 @@
 /**
  * S-12 Settings (pushed from the ⚙ on Record, mockup `settings`): Appearance (System / Light / Dark) · Storage "214 MB
  * used" · "Delete all clips" (red, asks with DELETE, product.md §3.9) · "About Warblebox" · "Version 1.0.0".
- * The frame's App lock and "Show tips again" are not used by Warblebox (app.json withAppLock disabled).
+ * The frame's "Show tips again" is not used by Warblebox.
  */
 import { router } from 'expo-router';
 import { useState } from 'react';

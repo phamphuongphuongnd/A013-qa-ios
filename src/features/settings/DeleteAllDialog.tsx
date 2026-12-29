@@ -12,8 +12,6 @@ import { t } from '@/i18n';
 import { useTheme } from '@/theme';
 import { Button, DialogLayer, TextField, Txt, useFocusOnOpen, type TextInputRef } from '@/ui';
 import { dialogStacked } from '@/ui/Overlays';
-import { overlayShown } from '@/ui/overlayEvents';
-import { OverlayTop } from '@/ui/overlayTop';
 
 import * as player from '../clips/player';
 
@@ -55,8 +53,7 @@ function Open({ clips, onClose, onDeleted }: { clips: readonly Clip[]; onClose: 
 
   const cancel = busy ? undefined : onClose;
   return (
-    <Modal visible transparent animationType="fade" statusBarTranslucent navigationBarTranslucent onRequestClose={cancel} onShow={overlayShown}>
-      <OverlayTop />
+    <Modal visible transparent animationType="fade" statusBarTranslucent navigationBarTranslucent onRequestClose={cancel}>
       <DialogLayer onCancel={cancel}>
         <View accessibilityViewIsModal style={[styles.card, { maxHeight: height - insets.top - insets.bottom - 32, backgroundColor: colors.surface, borderRadius: radius.lg, boxShadow: shadows.sheet }]} testID="delete-all">
           <ScrollView style={styles.shrink} contentContainerStyle={styles.text} bounces={false} keyboardShouldPersistTaps="handled">

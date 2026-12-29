@@ -36,10 +36,8 @@
     "expo-image-picker": "~58.0.10",
     "expo-keep-awake": "~58.0.4",
     "expo-linking": "~58.0.16",
-    "expo-local-authentication": "~58.0.3",
     "expo-localization": "~58.0.5",
     "expo-navigation-bar": "~58.0.4",
-    "expo-notifications": "~58.1.12",
     "expo-print": "~58.0.9",
     "expo-router": "~58.0.30",
     "expo-sharing": "~58.0.24",
@@ -79,7 +77,8 @@
     "autolinking": {
       "android": {
         "buildFromSource": [
-          "expo-print"
+          "expo-print",
+          "expo-sharing"
         ]
       }
     }

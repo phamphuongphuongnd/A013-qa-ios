@@ -15,6 +15,8 @@ android {
     versionCode 1
     versionName '1.0.0'
     testInstrumentationRunner 'androidx.test.runner.AndroidJUnitRunner'
+    // R8 keep rules for what jni.cpp looks up by name (without them the release APK cannot save a voice).
+    consumerProguardFiles 'proguard-rules.pro'
     externalNativeBuild {
       cmake {
         arguments '-DANDROID_STL=c++_static'

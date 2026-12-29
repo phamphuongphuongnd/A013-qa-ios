@@ -14,7 +14,6 @@ import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { ensureMigrated } from '@/db';
 import { dbFailureKind } from '@/db/openFailure';
 import { expoFileStore } from '@/db/services/native/expoFiles';
-import { LockGate } from '@/lock/LockGate';
 import { RootStack } from '@/navigation/RootStack';
 import { noteTouch } from '@/navigation/tabPreload';
 import { perfMark } from '@/perf/marks';
@@ -98,9 +97,7 @@ export default function RootLayout() {
             }}
           />
         ) : (
-          <LockGate>
-            <RootStack key={mount} />
-          </LockGate>
+          <RootStack key={mount} />
         )}
         </AppRoot>
       </SafeAreaProvider>

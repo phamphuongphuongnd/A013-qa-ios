@@ -28,11 +28,10 @@ say "UIRequiresFullScreen = $(pb UIRequiresFullScreen "$PL")"
 say "URL schemes      = $(pb CFBundleURLTypes "$PL" | grep -v 'Dict\|Array\|}\|)' | tr -d ' ' | tr '\n' ' ')"
 
 # Honest "not used" strings: expo-image-picker's binary references the camera and the photo library (ITMS-90683),
-# the app asks for neither (system picker). App lock block (plugins/withAppLock.js): the app's own Face ID purpose —
-# on: "…uses Face ID to unlock the app…", off: "…does not use Face ID".
-# Warblebox records the voice (NSMicrophoneUsageDescription) and may save a made video to Photos (NSPhotoLibraryAddUsageDescription).
-KEYS="NSCameraUsageDescription NSFaceIDUsageDescription NSMicrophoneUsageDescription NSPhotoLibraryAddUsageDescription NSPhotoLibraryUsageDescription"
-# No background mode: a recording stops and is saved when the app leaves the screen (no backup task since the starter cleanup).
+# the app asks for neither (system picker). Warblebox records the voice (NSMicrophoneUsageDescription) and may save a
+# made video to Photos (NSPhotoLibraryAddUsageDescription). No Face ID: the starter's App lock was removed.
+KEYS="NSCameraUsageDescription NSMicrophoneUsageDescription NSPhotoLibraryAddUsageDescription NSPhotoLibraryUsageDescription"
+# Warblebox has no background work (no backup, no notifications, no App lock): no UIBackgroundModes at all.
 BG_MODES=""
 say "== Info.plist: permission strings (microphone + the honest 'not used' ones)"
 purpose() { # <key> <phrase the string must contain>
@@ -44,9 +43,6 @@ purpose() { # <key> <phrase the string must contain>
 purpose NSMicrophoneUsageDescription 'microphone'
 purpose NSCameraUsageDescription 'does not use the camera'
 purpose NSPhotoLibraryUsageDescription 'does not read your photo library'
-purpose NSFaceIDUsageDescription 'Face ID'
-FACE=$(pb NSFaceIDUsageDescription "$PL")
-echo "$FACE" | grep -q 'PRODUCT_NAME' && bad "NSFaceIDUsageDescription is the library default (\$(PRODUCT_NAME)…), not the app's own"
 ALLUSAGE=$(/usr/libexec/PlistBuddy -c "Print" "$PL" | grep -o 'NS[A-Za-z]*UsageDescription' | sort -u | tr '\n' ' ')
 say "all *UsageDescription keys = $ALLUSAGE"
 for k in $ALLUSAGE; do
@@ -60,7 +56,7 @@ say "UIBackgroundModes = ${MODES:-<absent>}"
 [ "$MODES" = "$BG_MODES" ] || bad "UIBackgroundModes is '$MODES', expected '$BG_MODES'"
 say "BGTaskSchedulerPermittedIdentifiers = $(pb BGTaskSchedulerPermittedIdentifiers "$PL" | grep -v 'Array\|}' | tr -d ' ' | tr '\n' ' ')"
 
-# Notifications block: local reminders only — no push, so no aps-environment entitlement (plugins/withNotifications.js).
+# No notifications and no push: no aps-environment entitlement.
 # A simulator build is not signed: the entitlements are read from the project (2nd argument) when given.
 if [ -n "$IOSDIR" ]; then
   ENT=$(find "$IOSDIR" -maxdepth 3 -name '*.entitlements' -not -path '*/Pods/*' 2>/dev/null)

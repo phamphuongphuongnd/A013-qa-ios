@@ -99,4 +99,14 @@ export function fileSystem() {
 }
 
 export const shared: { uri: string; opts: unknown }[] = [];
-export const sharing = () => ({ shareAsync: async (uri: string, opts: unknown) => void shared.push({ uri, opts }) });
+/** `failNext` shares reject (the native module's ERR_SHARING_* errors) before the share sheet opens. */
+export const shareFaults = { failNext: 0 };
+export const sharing = () => ({
+  shareAsync: async (uri: string, opts: unknown) => {
+    if (shareFaults.failNext > 0) {
+      shareFaults.failNext -= 1;
+      throw Object.assign(new Error('Another share request is being processed now.'), { code: 'ERR_SHARING_MUL' });
+    }
+    shared.push({ uri, opts });
+  },
+});

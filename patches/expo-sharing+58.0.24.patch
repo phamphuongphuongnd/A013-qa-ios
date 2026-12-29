@@ -1,0 +1,30 @@
+diff --git a/node_modules/expo-sharing/android/src/main/java/expo/modules/sharing/SharingModule.kt b/node_modules/expo-sharing/android/src/main/java/expo/modules/sharing/SharingModule.kt
+index 0000000..0000000 100644
+--- a/node_modules/expo-sharing/android/src/main/java/expo/modules/sharing/SharingModule.kt
++++ b/node_modules/expo-sharing/android/src/main/java/expo/modules/sharing/SharingModule.kt
+@@ -23,9 +23,10 @@ class SharingModule : Module() {
+     Name("ExpoSharing")
+ 
+     AsyncFunction("shareAsync") { url: String?, params: SharingOptions, promise: Promise ->
+-      if (pendingPromise != null) {
+-        throw SharingInProgressException()
+-      }
++      // [warblebox-patch] A share whose result never came back (target left open, activity recreated) used to block every
++      // later share with ERR_SHARING_MUL until the app was killed. Settle the stale one and go on.
++      pendingPromise?.resolve(null)
++      pendingPromise = null
+       try {
+         val fileToShare = getLocalFileFoUrl(url)
+         val contentUri = FileProvider.getUriForFile(
+@@ -51,8 +52,11 @@ class SharingModule : Module() {
+         pendingPromise = promise
+         appContext.throwingActivity.startActivityForResult(intent, REQUEST_CODE)
+       } catch (e: InvalidArgumentException) {
++        pendingPromise = null
+         throw SharingInvalidArgsException(e.message, e)
+       } catch (e: Exception) {
++        // [warblebox-patch] startActivityForResult can throw after pendingPromise was set: clear it, or no share works again.
++        pendingPromise = null
+         throw SharingFailedException("Failed to share the file: ${e.message}", e)
+       }
+     }

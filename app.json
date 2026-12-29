@@ -92,7 +92,8 @@
           "purposeStrings": {
             "NSMicrophoneUsageDescription": "Warblebox uses the microphone to record clips you choose to change. Recordings stay on your iPhone.",
             "NSCameraUsageDescription": "Warblebox does not use the camera and never asks for it.",
-            "NSPhotoLibraryUsageDescription": "Warblebox does not read your photo library. Choosing a video uses the system picker."
+            "NSPhotoLibraryUsageDescription": "Warblebox does not read your photo library. Choosing a video uses the system picker.",
+            "NSPhotoLibraryAddUsageDescription": "Warblebox adds a video to Photos only when you choose Save Video in the share sheet. It never reads your photos."
           }
         }
       ],
@@ -107,19 +108,6 @@
           "photosPermission": false,
           "cameraPermission": false,
           "microphonePermission": "Warblebox uses the microphone to record clips you choose to change. Recordings stay on your iPhone."
-        }
-      ],
-      [
-        "./plugins/withNotifications",
-        {
-          "enabled": false
-        }
-      ],
-      [
-        "./plugins/withAppLock",
-        {
-          "enabled": false,
-          "blockScreenshots": false
         }
       ],
       "./plugins/withReleasePermissions",

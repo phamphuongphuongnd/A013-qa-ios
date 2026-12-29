@@ -28,8 +28,8 @@ export const APP_LICENSES: readonly License[] = [
     copyright: 'Copyright (c) 2015-present 650 Industries, Inc. (aka Expo)',
     packages: [
       'expo', 'expo-application', 'expo-constants', 'expo-crypto', 'expo-dev-client', 'expo-document-picker', 'expo-file-system', 'expo-font',
-      'expo-haptics', 'expo-image', 'expo-image-manipulator', 'expo-image-picker', 'expo-keep-awake', 'expo-linking', 'expo-local-authentication',
-      'expo-localization', 'expo-navigation-bar', 'expo-notifications', 'expo-print', 'expo-router', 'expo-sharing', 'expo-splash-screen',
+      'expo-haptics', 'expo-image', 'expo-image-manipulator', 'expo-image-picker', 'expo-keep-awake', 'expo-linking',
+      'expo-localization', 'expo-navigation-bar', 'expo-print', 'expo-router', 'expo-sharing', 'expo-splash-screen',
       'expo-sqlite', 'expo-status-bar', 'expo-system-ui',
     ],
   },

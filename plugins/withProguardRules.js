@@ -8,7 +8,7 @@
  * - expo-sqlite's Kotlin side (called from its C++ / JSI layer).
  * (The Room / WorkManager rules of the starter are gone with expo-background-task: Warblebox has no backup and no
  * background work. A library that brings work-runtime back needs them again.)
- * expo-notifications and expo-modules-core ship their own consumer rules.
+ * expo-modules-core ships its own consumer rules.
  *
  * Check: `npx expo prebuild -p android --no-install` then `android/app/proguard-rules.pro`; a release build with R8
  * must open on the phone (cần build release R8 + mở trên máy).
