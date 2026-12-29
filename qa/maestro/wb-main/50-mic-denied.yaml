@@ -1,0 +1,46 @@
+appId: com.mandaglobalvn.warblebox
+name: mic-denied
+---
+# TC-407 (F-02 iOS): microphone revoked (Maestro sets "deny" at launch = simctl privacy) → tap record → S-02 "off" sheet with
+# "Open settings" / "Open a file"; "Open a file" opens the system document picker.
+- launchApp:
+    permissions:
+      microphone: deny
+- extendedWaitUntil:
+    visible:
+      id: "onboarding-skip|tab-index"
+    timeout: 60000
+- runFlow:
+    when:
+      visible:
+        id: "onboarding-skip"
+    commands:
+      - tapOn:
+          id: "onboarding-skip"
+      - tapOn:
+          id: "get-started"
+- extendedWaitUntil:
+    visible:
+      id: "record-button"
+    timeout: 30000
+- tapOn:
+    id: "record-button"
+- extendedWaitUntil:
+    visible: "Microphone access is off"
+    timeout: 20000
+- assertVisible: "Open settings"
+- assertVisible: "Open a file"
+- takeScreenshot: tc407-01-mic-off
+- tapOn:
+    id: "mic-open-file"
+- extendedWaitUntil:
+    visible: "Cancel|Browse|Recents|Open"
+    timeout: 30000
+- takeScreenshot: tc407-02-file-picker
+- tapOn:
+    text: "Cancel"
+    optional: true
+- extendedWaitUntil:
+    visible:
+      id: "record-button"
+    timeout: 20000

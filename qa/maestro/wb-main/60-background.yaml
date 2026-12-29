@@ -1,0 +1,35 @@
+appId: com.mandaglobalvn.warblebox
+name: recording-background
+---
+# TC-408 (F-17 iOS), part 1: recording → Home button → open the app again (it must not restart): Studio + the toast
+# "Recording stopped when you left the app"; what was recorded is kept.
+- launchApp:
+    permissions:
+      microphone: allow
+- extendedWaitUntil:
+    visible:
+      id: "record-button"
+    timeout: 60000
+- tapOn:
+    id: "record-button"
+- extendedWaitUntil:
+    visible:
+      id: "stop-button"
+    timeout: 30000
+- extendedWaitUntil:
+    visible: ".*0:0[2-9].*"
+    timeout: 20000
+    optional: true
+- pressKey: home
+- runFlow:
+    file: ../../helpers/wb-pause.yaml
+    env:
+      MS: "3000"
+- launchApp:
+    stopApp: false
+- extendedWaitUntil:
+    visible: "Recording stopped when you left the app"
+    timeout: 30000
+- takeScreenshot: tc408a-01-back
+- assertVisible:
+    id: "tile-chipmunk"

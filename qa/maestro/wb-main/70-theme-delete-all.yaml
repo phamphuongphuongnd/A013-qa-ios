@@ -1,0 +1,35 @@
+appId: com.mandaglobalvn.warblebox
+name: theme-delete-all
+---
+# TC-410 (F-18 iOS): Settings → Appearance "Dark" (the whole app turns dark at once; the simulator itself is light) →
+# Delete all clips (type DELETE) → My clips is empty, no crash. LAST flow of the lane: it empties the library.
+- runFlow: ../../helpers/open-app.yaml
+- takeScreenshot: tc410-01-light-home
+- tapOn:
+    id: "open-settings"
+- extendedWaitUntil:
+    visible: "Appearance"
+    timeout: 20000
+- takeScreenshot: tc410-02-settings-light
+- tapOn: "Dark"
+- runFlow:
+    file: ../../helpers/wb-pause.yaml
+    env:
+      MS: "1500"
+- takeScreenshot: tc410-03-settings-dark
+- tapOn:
+    id: "row-delete-all"
+- extendedWaitUntil:
+    visible: "Delete all clips\\?"
+    timeout: 15000
+- tapOn:
+    id: "delete-confirm"
+- inputText: "DELETE"
+- takeScreenshot: tc410-04-typed
+- tapOn:
+    id: "delete-everything"
+- extendedWaitUntil:
+    visible: "No clips yet"
+    timeout: 30000
+- takeScreenshot: tc410-05-empty-dark
+- assertVisible: "No clips yet"

@@ -179,7 +179,7 @@ for FLOW in $(ls "$DIR"/*.yaml | sort); do
   if [ -f "$PRE" ]; then
     run_capped 120 "$OUT/$NAME.pre.log" env UDID="$UDID" BUNDLE="$BUNDLE" DATA="$DATA" bash "$PRE" || { FAILS=$((FAILS+1)); echo "::error::$LANE: $NAME.pre.sh failed"; continue; }
   fi
-  case "$NAME" in *.dark) LOOK=dark; SIZE=large ;; *.xxxl) LOOK=light; SIZE=accessibility-extra-extra-extra-large ;; *) LOOK=light; SIZE=large ;; esac
+  case "$NAME" in *.darkxxxl) LOOK=dark; SIZE=accessibility-extra-extra-extra-large ;; *.dark) LOOK=dark; SIZE=large ;; *.xxxl) LOOK=light; SIZE=accessibility-extra-extra-extra-large ;; *) LOOK=light; SIZE=large ;; esac
   xcrun simctl ui "$UDID" appearance "$LOOK"; xcrun simctl ui "$UDID" content_size "$SIZE"
   echo "::group::$LANE · maestro $NAME ($LOOK, $SIZE)"
   # Each flow is capped (FLOW_TIMEOUT s): a stuck XCTest driver must not hold the macOS runner until the job limit.

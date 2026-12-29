@@ -1,0 +1,8 @@
+appId: com.mandaglobalvn.warblebox
+name: wb-pause
+---
+# A fixed wait of ${MS} ms (nothing on screen has to change): an extendedWaitUntil for a text that never shows.
+- extendedWaitUntil:
+    visible: "@@never-on-screen@@"
+    timeout: ${MS}
+    optional: true

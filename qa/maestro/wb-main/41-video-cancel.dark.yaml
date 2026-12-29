@@ -1,0 +1,45 @@
+appId: com.mandaglobalvn.warblebox
+name: make-video-cancel
+---
+# TC-406 part 2, dark: Edit style → Create video → Cancel at once → "Stop creating this video?" → Stop → back on the style page,
+# no half-made file (check.sh lists the data folder). A video that finished before the tap is a ⏭ in the results, not a pass.
+- runFlow: ../../helpers/open-app.yaml
+- tapOn:
+    id: "tab-clips"
+- extendedWaitUntil:
+    visible:
+      id: "row-[0-9]+"
+    timeout: 20000
+- tapOn:
+    id: "row-[0-9]+"
+- extendedWaitUntil:
+    visible:
+      id: "clip-remake|clip-make-video"
+    timeout: 20000
+- tapOn:
+    id: "clip-remake|clip-make-video"
+- extendedWaitUntil:
+    visible:
+      id: "video-create|video-edit"
+    timeout: 20000
+- runFlow:
+    when:
+      visible:
+        id: "video-edit"
+    commands:
+      - tapOn:
+          id: "video-edit"
+- tapOn:
+    id: "video-create"
+- tapOn:
+    id: "video-cancel"
+- extendedWaitUntil:
+    visible: "Stop creating this video\\?"
+    timeout: 15000
+- takeScreenshot: tc406b-01-stop-dialog
+- tapOn: "Stop"
+- extendedWaitUntil:
+    visible:
+      id: "video-create"
+    timeout: 20000
+- takeScreenshot: tc406b-02-after-stop
