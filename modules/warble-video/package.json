@@ -1,0 +1,6 @@
+{
+  "name": "warble-video",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Sound-wave video: WAV / M4A -> MP4 H.264 720x1280 30 fps + AAC 128 kbps (Android MediaCodec + GL, iOS AVAssetWriter)"
+}

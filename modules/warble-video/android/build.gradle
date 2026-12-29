@@ -1,0 +1,33 @@
+plugins {
+  id 'com.android.library'
+  id 'expo-module-gradle-plugin'
+}
+
+group = 'com.mandaglobalvn.warblebox'
+version = '1.0.0'
+
+android {
+  namespace "com.mandaglobalvn.warblebox.video"
+  defaultConfig {
+    versionCode 1
+    versionName '1.0.0'
+    testInstrumentationRunner "androidx.test.runner.AndroidJUnitRunner"
+  }
+  testOptions {
+    unitTests.returnDefaultValues = true
+  }
+  // Real voices for the on-device render test (spike recordings, not shipped in the app).
+  def voices = file('../../../spike/dsp/test-audio')
+  if (voices.isDirectory()) {
+    sourceSets { androidTest.assets.srcDirs += voices }
+  }
+}
+
+dependencies {
+  // core/ is plain Kotlin (no Android types): envelope, WAV header, resampler, wave geometry — JVM-tested.
+  testImplementation 'junit:junit:4.13.2'
+  // On-device render checks (VideoMakerDeviceTest): real MediaCodec / GL / MediaMuxer, timings, decode-back, A/V sync.
+  androidTestImplementation 'androidx.test:runner:1.7.0'
+  androidTestImplementation 'androidx.test.ext:junit:1.2.1'
+  androidTestImplementation 'junit:junit:4.13.2'
+}
