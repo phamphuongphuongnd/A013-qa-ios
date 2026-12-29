@@ -1,0 +1,149 @@
+{
+  "kind": {
+    "original": "Original",
+    "voice": "Voice"
+  },
+  "row": {
+    "sub": "{{label}} · {{duration}} · {{date}}",
+    "play": "Play {{name}}",
+    "pause": "Pause {{name}}",
+    "more": "More",
+    "hasVideo": "Has a video"
+  },
+  "menu": {
+    "rename": "Rename",
+    "share": "Share",
+    "changeVoice": "Change voice",
+    "delete": "Delete"
+  },
+  "s11": {
+    "title": "My clips",
+    "search": "Search clips",
+    "sort": "Sort",
+    "filter": {
+      "all": "All",
+      "originals": "Originals",
+      "voices": "Voices",
+      "with_video": "With video"
+    },
+    "sortBy": {
+      "newest": "Newest first",
+      "oldest": "Oldest first",
+      "name": "Name A–Z",
+      "longest": "Longest first"
+    },
+    "foot_one": "{{count}} clip · {{size}} on this phone",
+    "foot_other": "{{count}} clips · {{size}} on this phone",
+    "emptyTitle": "No clips yet",
+    "emptyBody": "Record something or open a file to get started.",
+    "record": "Record",
+    "noMatch": "No clips match “{{query}}”",
+    "selectedCount": "{{count}} selected",
+    "selectAll": "Select all",
+    "close": "Close",
+    "deleteSelected": "Delete"
+  },
+  "delete": {
+    "one": "Delete “{{name}}”?",
+    "many_one": "Delete {{count}} clip?",
+    "many_other": "Delete {{count}} clips?",
+    "withVoices_one": "Delete the original and its {{count}} voice?",
+    "withVoices_other": "Delete the original and its {{count}} voices?",
+    "body": "This can’t be undone.",
+    "confirm": "Delete",
+    "cancel": "Cancel"
+  },
+  "toast": {
+    "deleted": "Deleted",
+    "renamed": "Renamed",
+    "videoSaved": "Video saved in this clip",
+    "failed": "Something went wrong. Try again.",
+    "noFile": "This clip’s file is missing."
+  },
+  "rename": {
+    "title": "Rename",
+    "label": "Name",
+    "save": "Save",
+    "cancel": "Cancel",
+    "empty": "Name can’t be empty"
+  },
+  "s07": {
+    "back": "Back",
+    "more": "More",
+    "renameHint": "Rename",
+    "meta": "{{date}} · {{duration}} · {{size}}",
+    "dateTime": "{{date}}, {{time}}",
+    "share": "Share",
+    "changeVoice": "Change voice",
+    "makeVideo": "Make video",
+    "videoReady": "Video ready",
+    "shareVideo": "Share video",
+    "remake": "Remake",
+    "ringtone": "Set as ringtone",
+    "saveToFiles": "Save to Files",
+    "voicesOf": "Voices from this recording ({{count}})",
+    "voiceSub": "{{duration}} · {{date}}",
+    "missing": "This clip is no longer here.",
+    "missingBody": "It may have been deleted.",
+    "toLibrary": "Go to My clips",
+    "play": "Play",
+    "pause": "Pause",
+    "seek": "Position",
+    "time": "{{position}} of {{duration}}"
+  },
+  "s08": {
+    "title": "Sound-wave video",
+    "style": "Style",
+    "colors": "Colors",
+    "styles": {
+      "bars": "Bars",
+      "line": "Line",
+      "circle": "Circle",
+      "blob": "Blob"
+    },
+    "palettes": {
+      "sunset": "Sunset",
+      "ocean": "Ocean",
+      "neon": "Neon",
+      "mono": "Mono",
+      "candy": "Candy",
+      "forest": "Forest"
+    },
+    "showTitle": "Show title",
+    "showVoice": "Show voice name",
+    "showWatermark": "Show “Made with Warblebox”",
+    "watermark": "Made with Warblebox",
+    "create": "Create video",
+    "creating": "Creating video… {{percent}}%",
+    "away": "Paused while you were away",
+    "cancel": "Cancel",
+    "stopTitle": "Stop creating this video?",
+    "keepGoing": "Keep going",
+    "stop": "Stop",
+    "shareVideo": "Share video",
+    "editStyle": "Edit style",
+    "error": "Couldn’t create the video. Try again.",
+    "tryAgain": "Try again",
+    "noSpace": "Not enough storage",
+    "noSpaceBody": "Free up some space and try again.",
+    "ok": "OK",
+    "preview": "Preview",
+    "play": "Play",
+    "pause": "Pause"
+  },
+  "s09": {
+    "title": "Use as…",
+    "ringtone": "Ringtone",
+    "notification": "Notification sound",
+    "alarm": "Alarm sound",
+    "hint": "Saved to your phone’s sounds. You choose it in Settings.",
+    "long": "Ringtones play the first 30 seconds",
+    "saveAnyway": "Save anyway",
+    "cancel": "Cancel",
+    "done": "Saved to your phone’s ringtones",
+    "openSettings": "Open sound settings",
+    "close": "Done",
+    "error": "Couldn’t save the sound. Try again.",
+    "tryAgain": "Try again"
+  }
+}

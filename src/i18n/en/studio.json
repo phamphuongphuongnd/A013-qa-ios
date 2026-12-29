@@ -1,0 +1,107 @@
+{
+  "top": {
+    "back": "Back",
+    "more": "More",
+    "renameHint": "Rename this clip"
+  },
+  "menu": {
+    "rename": "Rename",
+    "delete": "Delete",
+    "recordAgain": "Record again"
+  },
+  "player": {
+    "play": "Play",
+    "pause": "Pause",
+    "loading": "Getting the voice ready",
+    "time": "{{position}} of {{duration}}"
+  },
+  "chips": {
+    "original": "Original",
+    "layer": "Layer",
+    "addLayer": "Add a second voice"
+  },
+  "filter": {
+    "all": "All",
+    "favorites": "Favorites"
+  },
+  "hint": "Tap a voice to hear it",
+  "favoritesEmpty": "Press and hold a voice to add it to favorites.",
+  "silent": "We couldn’t hear anything. Check that your microphone isn’t covered.",
+  "tile": {
+    "voice": "{{name}} voice",
+    "selected": "selected",
+    "playing": "playing",
+    "loading": "getting ready",
+    "favorite": "favorite",
+    "failed": "couldn’t apply"
+  },
+  "favorites": {
+    "add": "Add to favorites",
+    "remove": "Remove from favorites",
+    "added": "Added to favorites",
+    "removed": "Removed from favorites"
+  },
+  "bar": {
+    "adjust": "Adjust",
+    "layer": "Layer",
+    "background": "Background",
+    "share": "Share",
+    "save": "Save",
+    "saving": "Saving…"
+  },
+  "adjust": {
+    "pitch": "Pitch",
+    "speed": "Speed",
+    "echo": "Echo",
+    "volume": "Volume",
+    "reset": "Reset",
+    "done": "Done",
+    "layer2": "Layer 2: {{voice}}"
+  },
+  "layer": {
+    "title": "Add a second voice",
+    "remove": "Remove layer"
+  },
+  "background": {
+    "title": "Background",
+    "volume": "Background volume"
+  },
+  "name": {
+    "saveTitle": "Save voice",
+    "renameTitle": "Rename",
+    "label": "Name",
+    "empty": "Name can’t be empty",
+    "save": "Save",
+    "cancel": "Cancel"
+  },
+  "toast": {
+    "saved": "Saved",
+    "alreadySaved": "Already saved",
+    "renamed": "Renamed",
+    "deleted": "Deleted",
+    "reverseOn": "Reverse is already on",
+    "applyFailed": "Couldn’t apply {{voice}}. Try again.",
+    "playFailed": "Couldn’t play the original. Try again.",
+    "pickVoice": "Tap a voice first",
+    "saveFailed": "Couldn’t save. Try again.",
+    "shareFailed": "Couldn’t open sharing. Try again."
+  },
+  "delete": {
+    "one": "Delete “{{name}}”?",
+    "withVoices_one": "Delete the original and its {{count}} voice?",
+    "withVoices_other": "Delete the original and its {{count}} voices?",
+    "body": "This can’t be undone.",
+    "confirm": "Delete",
+    "cancel": "Cancel"
+  },
+  "noSpace": {
+    "title": "Not enough storage",
+    "body": "Free up some space to save this voice.",
+    "ok": "OK"
+  },
+  "gone": {
+    "title": "Something went wrong",
+    "body": "This clip isn’t on this phone anymore.",
+    "home": "Go home"
+  }
+}

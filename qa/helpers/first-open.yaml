@@ -1,0 +1,24 @@
+appId: com.mandaglobalvn.warblebox
+name: first-open
+---
+# A fresh install: the onboarding pages (testID onboarding) — Next, Next, "Get started" — then Home with its tab selected.
+# STARTER: an app with more or fewer pages taps Next (pages - 1) times.
+- launchApp:
+    clearState: true
+- extendedWaitUntil:
+    visible:
+      id: "onboarding-next"
+    timeout: 60000
+- tapOn:
+    id: "onboarding-next"
+- tapOn:
+    id: "onboarding-next"
+- tapOn:
+    id: "get-started"
+- extendedWaitUntil:
+    visible:
+      id: "tab-index"
+    timeout: 30000
+- assertVisible:
+    id: "tab-index"
+    selected: true

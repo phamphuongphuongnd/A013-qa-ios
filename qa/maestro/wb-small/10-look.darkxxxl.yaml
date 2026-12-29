@@ -1,0 +1,73 @@
+appId: com.mandaglobalvn.warblebox
+name: small-look
+---
+# TC-409: iPhone SE · text xxxl (accessibility-extra-extra-extra-large) · dark: S-03 Record, S-11 My clips, S-07 clip, S-05 Studio —
+# nothing cut off, every main button reachable (scrolled to). The pictures are compared with the mockups afterwards.
+- launchApp:
+    permissions:
+      microphone: allow
+- extendedWaitUntil:
+    visible:
+      id: "record-button"
+    timeout: 60000
+# S-03
+- takeScreenshot: tc409-01-s03-record
+- assertVisible:
+    id: "record-button"
+- scrollUntilVisible:
+    element:
+      id: "choose-video"
+    direction: DOWN
+    timeout: 20000
+- takeScreenshot: tc409-02-s03-pickers
+- assertVisible:
+    id: "open-file"
+# S-11
+- tapOn:
+    id: "tab-clips"
+- extendedWaitUntil:
+    visible:
+      id: "row-[0-9]+"
+    timeout: 20000
+- takeScreenshot: tc409-03-s11-clips
+# S-07
+- tapOn:
+    id: "row-[0-9]+"
+- extendedWaitUntil:
+    visible:
+      id: "clip-share"
+    timeout: 20000
+- takeScreenshot: tc409-04-s07-top
+- scrollUntilVisible:
+    element:
+      id: "clip-save-files"
+    direction: DOWN
+    timeout: 20000
+- takeScreenshot: tc409-05-s07-bottom
+- assertVisible:
+    id: "clip-save-files"
+- assertVisible:
+    id: "clip-make-video"
+# S-05: Change voice on the clip
+- scrollUntilVisible:
+    element:
+      id: "clip-change-voice"
+    direction: UP
+    timeout: 20000
+- tapOn:
+    id: "clip-change-voice"
+- extendedWaitUntil:
+    visible:
+      id: "studio-save|bar-adjust|tile-chipmunk"
+    timeout: 30000
+- takeScreenshot: tc409-06-s05-studio
+- assertVisible:
+    id: "studio-save"
+- assertVisible:
+    id: "bar-adjust"
+- scrollUntilVisible:
+    element:
+      id: "tile-robot"
+    direction: DOWN
+    timeout: 20000
+- takeScreenshot: tc409-07-s05-grid

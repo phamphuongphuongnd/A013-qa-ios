@@ -1,0 +1,8 @@
+# chipmunk + ambience at level 0.3 (Vosk WER). "rain" = before the rain drops were softened; "rain2" = final rain.
+rain2 female_s1=55% male_s1=42% max=55%
+fan female_s1=27% male_s1=3% max=27%
+ocean female_s1=36% male_s1=3% max=36%
+radio_static female_s1=42% male_s1=30% max=42%
+rain female_s1=48% male_s1=48% max=48%
+space female_s1=21% male_s1=3% max=21%
+wind female_s1=33% male_s1=21% max=33%

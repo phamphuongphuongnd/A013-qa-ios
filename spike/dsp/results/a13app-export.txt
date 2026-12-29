@@ -1,0 +1,6 @@
+device=samsung SM-A135F abi=armeabi-v7a, armeabi sdk=34
+encode warble_chipmunk_10s.m4a effect=chipmunk bitrate=128000 frames=389956 render+encode_ms=1333
+check  file=warble_chipmunk_10s.m4a bytes=144605 tracks=1 mime=audio/mp4a-latm rate=44100 ch=1 dur_s=8.893 aot=2 profile=2 bitrate=128000 decoded_s=8.893 kbps_real=130.1
+encode warble_robot_10min.m4a effect=robot bitrate=96000 frames=26462205 render+encode_ms=32942
+check  file=warble_robot_10min.m4a bytes=7305316 tracks=1 mime=audio/mp4a-latm rate=44100 ch=1 dur_s=600.097 aot=2 profile=2 bitrate=96000 decoded_s=600.097 kbps_real=97.4
+DONE

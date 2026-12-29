@@ -1,0 +1,41 @@
+appId: com.mandaglobalvn.warblebox
+name: make-video
+---
+# TC-406 (F-14 iOS), part 1, dark: S-07 → Make video → Circle + Neon → Create video → the preview plays, "Share video".
+# Uses the first clip in My clips (what 10-main saved).
+- runFlow: ../../helpers/open-app.yaml
+- tapOn:
+    id: "tab-clips"
+- extendedWaitUntil:
+    visible:
+      id: "row-[0-9]+"
+    timeout: 20000
+- tapOn:
+    id: "row-[0-9]+"
+- extendedWaitUntil:
+    visible:
+      id: "clip-make-video|clip-video-ready"
+    timeout: 20000
+- tapOn:
+    id: "clip-make-video|clip-video-ready"
+- extendedWaitUntil:
+    visible:
+      id: "video-create"
+    timeout: 20000
+- tapOn:
+    id: "video-style-circle"
+- tapOn:
+    id: "video-palette-neon"
+- takeScreenshot: tc406a-01-style
+- tapOn:
+    id: "video-create"
+# Software rendering on the runner: a few seconds to a minute.
+- extendedWaitUntil:
+    visible: "Share video"
+    timeout: 300000
+- takeScreenshot: tc406a-02-done
+- assertVisible: "Edit style"
+- tapOn:
+    id: "video-preview-play"
+    optional: true
+- takeScreenshot: tc406a-03-preview

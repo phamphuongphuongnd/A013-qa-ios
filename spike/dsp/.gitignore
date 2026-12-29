@@ -1,0 +1,8 @@
+out/
+core/build/
+core/build-*.log
+!android/
+android/.gradle/
+android/local.properties
+__pycache__/
+*.log

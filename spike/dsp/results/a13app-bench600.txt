@@ -1,0 +1,13 @@
+device=samsung SM-A135F abi=armeabi-v7a, armeabi sdk=34
+input,effect,in_s,out_s,first_chunk_ms,total_ms
+male_s1x600,chipmunk,600,521.7,241.4,28065.1
+male_s1x600,deeper_voice,600,600.0,238.3,30380.8
+male_s1x600,robot,600,600.1,210.4,7620.8
+male_s1x600,cave,600,605.2,215.2,12471.9
+male_s1x600,old_phone,600,600.0,211.4,8843.8
+male_s1x600,underwater,600,601.3,218.4,16956.1
+male_s1x600,reverse,600,601.1,419.9,10112.1
+male_s1x600,alien,600,601.1,249.2,39987.1
+male_s1x600,megaphone,600,600.6,220.1,15125.9
+male_s1x600,choir,600,603.1,252.9,44452.4
+DONE

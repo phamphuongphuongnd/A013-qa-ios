@@ -1,0 +1,4 @@
+device=samsung SM-A135F abi=armeabi-v7a, armeabi sdk=34
+view handlers=com.samsung.android.app.soundpicker
+opening in com.samsung.android.app.soundpicker
+DONE

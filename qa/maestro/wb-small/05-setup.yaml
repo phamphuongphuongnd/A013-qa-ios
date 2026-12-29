@@ -1,0 +1,29 @@
+appId: com.mandaglobalvn.warblebox
+name: small-setup
+---
+# iPhone SE (the smallest screen): a fresh install → one recorded + saved voice clip, so the look flow has a clip, a Studio
+# and a clip screen to look at. Light, normal text.
+- launchApp:
+    clearState: true
+    permissions:
+      microphone: allow
+- extendedWaitUntil:
+    visible:
+      id: "onboarding-skip"
+    timeout: 60000
+- tapOn:
+    id: "onboarding-skip"
+- tapOn:
+    id: "get-started"
+- extendedWaitUntil:
+    visible:
+      id: "record-button"
+    timeout: 30000
+- runFlow:
+    file: ../../helpers/wb-record.yaml
+    env:
+      P: "se-setup"
+- runFlow:
+    file: ../../helpers/wb-save-voice.yaml
+    env:
+      P: "se-setup"

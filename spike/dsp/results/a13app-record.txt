@@ -1,0 +1,14 @@
+device=samsung SM-A135F abi=armeabi-v7a, armeabi sdk=34
+record frames=441000 (10.00 s) wall_s=10.34 rms_dbfs=-39.3 peak=4999
+effect,in_s,out_s,first_chunk_ms,total_ms
+chipmunk,10.00,8.70,42.0,488.2
+deeper_voice,10.00,10.00,39.9,552.2
+robot,10.00,10.05,9.1,131.2
+cave,10.00,15.00,15.2,318.9
+old_phone,10.00,10.00,10.4,153.3
+underwater,10.00,11.33,18.8,328.4
+reverse,10.00,11.06,16.0,184.4
+alien,10.00,11.11,49.4,746.7
+megaphone,10.00,10.62,15.7,269.6
+choir,10.00,13.07,51.3,868.2
+DONE

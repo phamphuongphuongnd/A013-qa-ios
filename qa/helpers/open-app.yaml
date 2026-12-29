@@ -1,0 +1,20 @@
+appId: com.mandaglobalvn.warblebox
+name: open-app
+---
+# The app with the data it has (no clearState). The first-open screen is passed when it shows.
+- launchApp
+- extendedWaitUntil:
+    visible:
+      id: "onboarding-skip|tab-index"
+    timeout: 60000
+- runFlow:
+    when:
+      visible:
+        id: "onboarding-skip"
+    commands:
+      - tapOn:
+          id: "onboarding-skip"
+- extendedWaitUntil:
+    visible:
+      id: "tab-index"
+    timeout: 30000
