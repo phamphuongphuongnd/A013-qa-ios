@@ -1,0 +1,32 @@
+appId: com.mandaglobalvn.warblebox
+name: wb-save-voice
+---
+# In Studio (S-05): Chipmunk, then Robot (each tap plays it), Save → S-06 name sheet → Save → S-07 (the clip screen).
+- tapOn:
+    id: "tile-chipmunk"
+- runFlow:
+    file: wb-pause.yaml
+    env:
+      MS: "2500"
+- takeScreenshot: ${P}-studio-chipmunk
+- tapOn:
+    id: "tile-robot"
+- runFlow:
+    file: wb-pause.yaml
+    env:
+      MS: "2500"
+- takeScreenshot: ${P}-studio-robot
+- tapOn:
+    id: "studio-save"
+- extendedWaitUntil:
+    visible:
+      id: "name-save"
+    timeout: 15000
+- takeScreenshot: ${P}-save-sheet
+- tapOn:
+    id: "name-save"
+- extendedWaitUntil:
+    visible:
+      id: "clip-share"
+    timeout: 30000
+- takeScreenshot: ${P}-clip

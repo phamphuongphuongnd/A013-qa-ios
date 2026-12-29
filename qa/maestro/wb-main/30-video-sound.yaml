@@ -1,0 +1,22 @@
+appId: com.mandaglobalvn.warblebox
+name: video-with-sound
+---
+# TC-405 (F-05 iOS), part 1: "Choose a video" (PHPicker) → the 4 s MP4 WITH sound → S-10 → Studio with the right length.
+# prepare.sh put both test videos in Photos (the one with sound is 4 seconds long).
+- runFlow: ../../helpers/open-app.yaml
+- tapOn:
+    id: "choose-video"
+- extendedWaitUntil:
+    visible: ".*seconds.*|.*Video.*|Cancel"
+    timeout: 30000
+- takeScreenshot: tc405a-01-picker
+- tapOn:
+    text: ".*4 seconds.*"
+- extendedWaitUntil:
+    visible:
+      id: "tile-chipmunk"
+    timeout: 90000
+- takeScreenshot: tc405a-02-studio
+# Studio of a video's sound: not the "couldn't hear anything" band, and the length is about 4 s ("0:04" in the player).
+- assertNotVisible: "We couldn.t hear anything.*"
+- assertVisible: ".*0:0[34].*"

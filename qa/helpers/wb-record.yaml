@@ -1,0 +1,40 @@
+appId: com.mandaglobalvn.warblebox
+name: wb-record
+---
+# From Home (tab Record): tap the big button → (first time) S-02 "Allow microphone" + the system question → S-04 Recording →
+# about 3 s → Stop → Studio (S-05). The simulator has no microphone: the clip is silent (Studio shows the "couldn't hear" band).
+- tapOn:
+    id: "record-button"
+- extendedWaitUntil:
+    visible:
+      id: "mic-allow|stop-button"
+    timeout: 30000
+- runFlow:
+    when:
+      visible:
+        id: "mic-allow"
+    commands:
+      - tapOn:
+          id: "mic-allow"
+      # The system question: iOS 26 "OK" / "Don’t Allow" (older: "Allow"). A late one shows after the sheet slid away.
+      - retry:
+          maxRetries: 3
+          commands:
+            - tapOn:
+                text: "OK|Allow"
+- extendedWaitUntil:
+    visible:
+      id: "stop-button"
+    timeout: 30000
+# The clock reads "0:03 recorded" (accessibility label of the timer). Optional: a recorder that never ticks is seen on the next step.
+- extendedWaitUntil:
+    visible: ".*0:0[3-9].*"
+    timeout: 20000
+    optional: true
+- takeScreenshot: ${P}-recording
+- tapOn:
+    id: "stop-button"
+- extendedWaitUntil:
+    visible:
+      id: "tile-chipmunk"
+    timeout: 60000
