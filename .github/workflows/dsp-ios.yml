@@ -26,15 +26,17 @@ jobs:
           cmake -S . -B build/ios-dev -DCMAKE_SYSTEM_NAME=iOS -DCMAKE_OSX_SYSROOT=iphoneos \
             -DCMAKE_OSX_ARCHITECTURES=arm64 -DCMAKE_OSX_DEPLOYMENT_TARGET=15.1 -DCMAKE_BUILD_TYPE=Release -DWARBLE_BUILD_CLI=OFF
           cmake --build build/ios-dev -j 3
-          ls -l build/ios-dev/libwarble_core.a build/ios-sim/warble-cli
-          lipo -info build/ios-sim/warble-cli
+          # CMake bundles an iOS executable: build/ios-sim/warble-cli.app/warble-cli
+          CLI=$(find build/ios-sim -name warble-cli -type f -perm -u+x | head -1)
+          ls -l build/ios-dev/libwarble_core.a "$CLI"
+          lipo -info "$CLI"
       - name: Run in a booted iOS simulator
         run: |
           set -eux
           UDID=$(xcrun simctl list devices available -j | python3 -c "import json,sys;d=json.load(sys.stdin)['devices'];print(next(x['udid'] for k,v in d.items() if 'iOS' in k for x in v if x['name'].startswith('iPhone')))")
           xcrun simctl boot "$UDID" || true
           xcrun simctl bootstatus "$UDID" -b
-          CLI="$PWD/spike/dsp/core/build/ios-sim/warble-cli"
+          CLI=$(find "$PWD/spike/dsp/core/build/ios-sim" -name warble-cli -type f -perm -u+x | head -1)
           OUT="$PWD/out/ios-sim"; mkdir -p "$OUT"
           echo "input,effect,in_s,out_s,first_chunk_ms,total_ms" > "$OUT/timing.csv"
           for f in spike/dsp/test-audio/*.wav; do
