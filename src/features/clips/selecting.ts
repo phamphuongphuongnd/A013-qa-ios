@@ -1,7 +1,6 @@
 /**
  * Whether My clips (S-11) is selecting rows. DOI-CHIEU a-4: the bottom tab bar hides while selecting.
- * TODO(coordinator): app/(tabs)/_layout.tsx reads `useLibrarySelecting()` and renders no TabBar / TabRail while it is
- * true (that file is not lane U3's). ClipsScreen sets it.
+ * ClipsScreen sets it; app/(tabs)/_layout.tsx reads it (src/navigation/TabsBar.tsx draws no TabBar / TabRail then, B-201).
  */
 import { useSyncExternalStore } from 'react';
 

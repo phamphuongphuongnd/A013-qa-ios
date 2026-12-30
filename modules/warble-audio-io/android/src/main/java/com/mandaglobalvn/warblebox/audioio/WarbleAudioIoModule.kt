@@ -1,7 +1,10 @@
 package com.mandaglobalvn.warblebox.audioio
 
 import android.Manifest
+import android.app.Activity
+import android.app.Application
 import android.content.Context
+import android.os.Bundle
 import expo.modules.interfaces.permissions.Permissions
 import expo.modules.interfaces.permissions.PermissionsResponse
 import expo.modules.kotlin.Promise
@@ -22,6 +25,24 @@ class WarbleAudioIoModule : Module() {
 
     private var recorder: Recorder? = null
     private var importer: Importer? = null
+    private var lifecycle: Application.ActivityLifecycleCallbacks? = null
+    private val leaveWatch = LeaveWatch { recorder?.onBackground() }
+
+    private fun watchLeaving() {
+        val app = appContext.reactContext?.applicationContext as? Application ?: return
+        val ours = { a: Activity -> appContext.currentActivity.let { it == null || it === a } }
+        val cb = object : Application.ActivityLifecycleCallbacks {
+            override fun onActivityPaused(a: Activity) { if (ours(a)) leaveWatch.activityPaused() }
+            override fun onActivityResumed(a: Activity) { if (ours(a)) leaveWatch.activityResumed() }
+            override fun onActivityStopped(a: Activity) = leaveWatch.activityStopped(ours(a), a.isChangingConfigurations)
+            override fun onActivityCreated(a: Activity, b: Bundle?) {}
+            override fun onActivityStarted(a: Activity) {}
+            override fun onActivitySaveInstanceState(a: Activity, b: Bundle) {}
+            override fun onActivityDestroyed(a: Activity) {}
+        }
+        app.registerActivityLifecycleCallbacks(cb)
+        lifecycle = cb
+    }
     private var player: FilePlayer? = null
     private val sounds by lazy { SoundSaver(context) }
 
@@ -95,8 +116,12 @@ class WarbleAudioIoModule : Module() {
         AsyncFunction("cancelRecording") { engine { rec().cancel() } }
         AsyncFunction("recoverPartial") { promise: Promise -> work(promise) { rec().recover()?.toMap() } }
 
-        OnActivityEntersBackground { recorder?.onBackground() }
+        // Leaving = the activity STOPS (LeaveWatch, B-330); onHostPause alone also fires under a system window.
+        OnCreate { watchLeaving() }
+        OnActivityEntersBackground { if (lifecycle == null) recorder?.onBackground() }
         OnDestroy {
+            lifecycle?.let { cb -> (appContext.reactContext?.applicationContext as? Application)?.unregisterActivityLifecycleCallbacks(cb) }
+            lifecycle = null
             recorder?.onDestroy()
             importer?.cancel()
             player?.let { p -> android.os.Handler(android.os.Looper.getMainLooper()).post { p.stop() } }

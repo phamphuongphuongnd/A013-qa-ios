@@ -2,7 +2,10 @@ package com.mandaglobalvn.warblebox.audioio
 
 import android.Manifest
 import android.annotation.SuppressLint
+import android.content.BroadcastReceiver
 import android.content.Context
+import android.content.Intent
+import android.content.IntentFilter
 import android.content.pm.PackageManager
 import android.media.AudioAttributes
 import android.media.AudioDeviceCallback
@@ -191,7 +194,16 @@ class Recorder(private val context: Context, private val docs: File, private val
     private fun sessionListener() = object : RecordSession.Listener {
         override fun onLevel(level: Float, elapsedMs: Long) = events.progress(level, elapsedMs)
         override fun onSourceLost() {
-            main.post { synchronized(this@Recorder) { if (session != null) { mic = null; abandonFocus() } }; events.interrupted("other_app") }
+            main.post {
+                // A read that failed because the headset came or went is a microphone change, not another app (B-330).
+                val reason = synchronized(this@Recorder) {
+                    if (session != null) { mic = null; abandonFocus() }
+                    val now = routeDevices()
+                    if (now != routeBaseline) { routeBaseline = now; "route_changed" } else "other_app"
+                }
+                Log.i(TAG, "record source lost → $reason")
+                events.interrupted(reason)
+            }
         }
         override fun onAutoStop(reason: StopReason) {
             val me = session
@@ -217,6 +229,16 @@ class Recorder(private val context: Context, private val docs: File, private val
     // ── interruption sources ──────────────────────────────────────────────────
     private val focusListener = AudioManager.OnAudioFocusChangeListener { change ->
         if (change == AudioManager.AUDIOFOCUS_LOSS || change == AudioManager.AUDIOFOCUS_LOSS_TRANSIENT) interrupt("other_app")
+    }
+
+    /** Headphones / Bluetooth audio going away (sent before the route switches back to the phone) → paused (B-330). */
+    private val noisyReceiver = object : BroadcastReceiver() {
+        override fun onReceive(c: Context, i: Intent) {
+            if (i.action == AudioManager.ACTION_AUDIO_BECOMING_NOISY) {
+                synchronized(this@Recorder) { routeBaseline = routeDevices() }
+                interrupt("route_changed")
+            }
+        }
     }
 
     private val deviceCallback = object : AudioDeviceCallback() {
@@ -251,6 +273,12 @@ class Recorder(private val context: Context, private val docs: File, private val
         requestFocus()
         // The first callback after registering lists the devices already there: same set as the baseline → ignored.
         am.registerAudioDeviceCallback(deviceCallback, main)
+        runCatching {
+            val f = IntentFilter(AudioManager.ACTION_AUDIO_BECOMING_NOISY)
+            // A system broadcast still reaches a not-exported receiver (Android 13+ wants the flag said).
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) context.registerReceiver(noisyReceiver, f, null, main, Context.RECEIVER_NOT_EXPORTED)
+            else context.registerReceiver(noisyReceiver, f, null, main)
+        }
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) am.registerAudioRecordingCallback(recordingCallback as AudioManager.AudioRecordingCallback, main)
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) am.addOnModeChangedListener({ main.post(it) }, modeListener as AudioManager.OnModeChangedListener)
     }
@@ -260,6 +288,7 @@ class Recorder(private val context: Context, private val docs: File, private val
         listening = false
         abandonFocus()
         runCatching { am.unregisterAudioDeviceCallback(deviceCallback) }
+        runCatching { context.unregisterReceiver(noisyReceiver) }
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) runCatching { am.unregisterAudioRecordingCallback(recordingCallback as AudioManager.AudioRecordingCallback) }
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) runCatching { am.removeOnModeChangedListener(modeListener as AudioManager.OnModeChangedListener) }
     }

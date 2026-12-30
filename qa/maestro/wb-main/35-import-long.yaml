@@ -1,0 +1,17 @@
+appId: com.mandaglobalvn.warblebox
+name: import-long-video
+---
+# For TC-406 part 2: the 2 minute video (with sound) becomes the newest clip, so "Create video" on it takes long enough to cancel.
+- runFlow: ../../helpers/open-app.yaml
+- tapOn:
+    id: "choose-video"
+- extendedWaitUntil:
+    visible: "Video, .*|Cancel"
+    timeout: 30000
+- tapOn:
+    text: "Video, (two|2) minutes.*"
+- extendedWaitUntil:
+    visible:
+      id: "tile-chipmunk"
+    timeout: 180000
+- takeScreenshot: tc406b-00-long-studio

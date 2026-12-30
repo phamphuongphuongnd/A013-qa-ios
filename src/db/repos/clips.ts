@@ -122,6 +122,18 @@ export function findSavedVoice(db: AppDb, sourceId: number, hash: string, json: 
   return r ? toClip(r) : null;
 }
 
+/** A voice's stored waveform (values 0…1), null when none was kept (originals: read the WAV with dsp.peaks). */
+export function getClipPeaks(db: AppDb, id: number): number[] | null {
+  const json = rawValue<string | null>(db, 'select "peaks_json" from "clips" where "id" = ?', [id]) ?? null;
+  if (!json) return null;
+  try {
+    const v = JSON.parse(json) as unknown;
+    return Array.isArray(v) && v.length && v.every((x) => typeof x === 'number' && Number.isFinite(x)) ? (v as number[]) : null;
+  } catch {
+    return null;
+  }
+}
+
 export function insertClipRow(db: AppDb, row: NewClipRow): number {
   return rawInsert(db, clips, row);
 }

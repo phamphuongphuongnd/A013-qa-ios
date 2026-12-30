@@ -10,6 +10,8 @@ export interface ClipEngine {
   renderToWav(source: RelPath, settings: VoiceSettings, out: RelPath, onProgress?: (fraction: number) => void): Promise<{ durationMs: number }>;
   cancelRender(): void;
   encodeM4a(wav: RelPath, out: RelPath): Promise<{ bytes: number }>;
+  /** Peak envelope of a WAV, `buckets` values 0…1 (dsp.peaks). */
+  peaks(wav: RelPath, buckets: number): Promise<number[]>;
   freeBytes(): Promise<number>;
   recoverPartial(): Promise<RecordingResult | null>;
 }

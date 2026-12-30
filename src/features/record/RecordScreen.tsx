@@ -9,6 +9,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { freeBytes, getMicPermission, openAppSettings, requestMicPermission } from '@/engine/audioIO';
 import { takeRecoveredRecording } from '@/data/clips';
+import { modalGone } from '@/features/settings/afterModal';
 import { t } from '@/i18n';
 import { push } from '@/navigation/push';
 import { routes } from '@/routes';
@@ -68,7 +69,8 @@ export function RecordScreen() {
   const onSheetClosed = async (action: MicSheetAction) => {
     setSheet(null);
     if (action === 'settings') openAppSettings();
-    else if (action === 'file') void openFile();
+    // B-400: iOS drops a picker presented while the sheet's window is still going away (from S-03 itself it opened).
+    else if (action === 'file') await modalGone().then(() => openFile());
     else if (action === 'allow') {
       const p = await requestMicPermission().catch(() => 'denied' as const);
       if (p === 'granted') await startRecording();

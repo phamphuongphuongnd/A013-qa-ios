@@ -126,5 +126,9 @@ export async function setClipVideo(id: number, video: ClipVideo) {
   set(fake.clips.map((c) => (c.id === id ? { ...c, video } : c)));
 }
 export const toggleFavorite = async () => true;
+/** As the real facade for a clip with no stored peaks: the (mocked) engine reads the file. */
+export const clipPeaks = (c: Pick<Clip, 'id' | 'file'>, n: number): Promise<number[]> =>
+  // eslint-disable-next-line @typescript-eslint/no-require-imports
+  (require('@/engine/dsp') as typeof import('@/engine/dsp')).peaks(c.file, n);
 export const getStudioDraft = () => null;
 export const setStudioDraft = () => {};

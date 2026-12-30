@@ -7,14 +7,18 @@ import * as DocumentPicker from 'expo-document-picker';
 import * as ImagePicker from 'expo-image-picker';
 
 import { push } from '@/navigation/push';
+import { dropPickedCopy } from '@/features/settings/cacheNative';
 import { routes } from '@/routes';
 
 const names = new Map<string, string>();
 
 /** The name the picker gave a URI (S-10 shows it, the original is named after it). */
 export const pickedName = (uri: string): string | undefined => names.get(uri);
-/** S-10 is done with it. */
-export const forgetPicked = (uri: string): void => void names.delete(uri);
+/** S-10 is done with it: its name, and the picker's copy in the cache (B-102). */
+export const forgetPicked = (uri: string): void => {
+  names.delete(uri);
+  dropPickedCopy(uri);
+};
 
 let picking = false;
 

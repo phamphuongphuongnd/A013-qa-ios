@@ -45,6 +45,8 @@ function ClipBody({ clip, onDeleted }: { clip: Clip; onDeleted: () => void }) {
   const [asking, setAsking] = useState(false);
   const [renaming, setRenaming] = useState(false);
   const [ringtone, setRingtone] = useState(false);
+  // Android 9 and older cannot add to the phone's sounds without the storage permission: no row there (B-005).
+  const [canRingtone] = useState(() => audioIO.canSaveAsSound());
   const deleting = useRef(false);
   const isVoice = clip.kind === 'voice';
 
@@ -137,9 +139,9 @@ function ClipBody({ clip, onDeleted }: { clip: Clip; onDeleted: () => void }) {
           )}
           {IS_IOS ? (
             <ListRow icon="download" title={t('clips:s07.saveToFiles')} chevron onPress={() => void saveToFiles()} testID="clip-save-files" />
-          ) : (
+          ) : canRingtone ? (
             <ListRow icon="phone" title={t('clips:s07.ringtone')} chevron onPress={() => setRingtone(true)} testID="clip-ringtone" />
-          )}
+          ) : null}
         </ListGroup>
 
         {!isVoice && voices.length ? (

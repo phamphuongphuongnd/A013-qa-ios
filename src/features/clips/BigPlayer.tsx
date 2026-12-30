@@ -1,5 +1,5 @@
 /**
- * The big player of S-07 (mockup `bigPlayer`): the clip's whole waveform (static, from dsp.peaks), played part in the
+ * The big player of S-07 (mockup `bigPlayer`): the clip's whole waveform (static, from clipPeaks), played part in the
  * accent colour, drag or tap to seek · "0:03" · ▶ / ❚❚ 56 dp · "0:08". Plays through the shared clip player (./player).
  * TODO(K): swap for the kit's `PlayerBar` (src/ui/wb) once lane K is merged.
  */
@@ -7,8 +7,7 @@ import { useEffect, useState } from 'react';
 import { Pressable, StyleSheet, View, type GestureResponderEvent, type LayoutChangeEvent } from 'react-native';
 import Svg, { Rect } from 'react-native-svg';
 
-import type { Clip } from '@/data/clips';
-import * as dsp from '@/engine/dsp';
+import { clipPeaks, type Clip } from '@/data/clips';
 import { t } from '@/i18n';
 import { useTheme } from '@/theme';
 import { Icon, showToast, Txt } from '@/ui';
@@ -21,21 +20,21 @@ const GAP = 2;
 const STEP_MS = 5000;
 
 /** Peaks for `width` dp of bars; [] until the engine answers (a flat line is drawn meanwhile). */
-export function usePeaks(file: string, width: number): number[] {
+export function usePeaks(clip: Pick<Clip, 'id' | 'file'>, width: number): number[] {
+  const { id, file } = clip;
   const [peaks, setPeaks] = useState<{ key: string; values: number[] }>({ key: '', values: [] });
   const n = Math.max(8, Math.floor((width + GAP) / (BAR + GAP)));
   const key = `${file}|${n}`;
   useEffect(() => {
     if (width <= 0) return;
     let live = true;
-    dsp
-      .peaks(file, n)
+    clipPeaks({ id, file }, n)
       .then((values) => live && setPeaks({ key, values }))
       .catch(() => live && setPeaks({ key, values: [] }));
     return () => {
       live = false;
     };
-  }, [file, n, key, width]);
+  }, [id, file, n, key, width]);
   return peaks.key === key ? peaks.values : [];
 }
 
@@ -56,7 +55,7 @@ export function BigPlayer({ clip, height }: { clip: Clip; height: number }) {
   const { colors, radius } = useTheme();
   const st = player.usePlayer();
   const [width, setWidth] = useState(0);
-  const peaks = usePeaks(clip.file, width);
+  const peaks = usePeaks(clip, width);
   const mine = st.id === clip.id;
   const duration = mine && st.durationMs > 0 ? st.durationMs : clip.durationMs;
   const position = mine ? st.positionMs : 0;

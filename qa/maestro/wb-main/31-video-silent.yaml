@@ -1,0 +1,16 @@
+appId: com.mandaglobalvn.warblebox
+name: video-no-sound
+---
+# TC-405 part 2: the 2 s MP4 without an audio track → "This video has no sound", nothing imported.
+- runFlow: ../../helpers/open-app.yaml
+- tapOn:
+    id: "choose-video"
+- extendedWaitUntil:
+    visible: "Video, .*|Cancel"
+    timeout: 30000
+- tapOn:
+    text: "Video, two seconds.*"
+- extendedWaitUntil:
+    visible: "This video has no sound.*"
+    timeout: 60000
+- takeScreenshot: tc405b-01-no-sound

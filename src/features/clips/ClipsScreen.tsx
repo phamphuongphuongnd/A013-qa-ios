@@ -84,7 +84,8 @@ export function ClipsScreen() {
     player.toggle(c.id, c.file, c.durationMs).catch(() => showToast({ message: t('clips:toast.failed'), tone: 'error' }));
   }, []);
   const onAction = useCallback((c: Clip, a: RowAction) => {
-    if (a === 'share') return void shareClip(c);
+    // The share sheet waits for the menu's window on iOS, as a dialog does (B-400 family).
+    if (a === 'share') return afterMenu(() => void shareClip(c));
     if (a === 'voice') return void push(studioRoute(c));
     afterMenu(() => (a === 'rename' ? setRenaming(c) : setAsking([c])));
   }, []);

@@ -1,0 +1,1 @@
+ALTER TABLE `clips` ADD `peaks_json` text;

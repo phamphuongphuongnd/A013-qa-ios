@@ -126,7 +126,7 @@ export function LayerSheet({
 }) {
   const { width, fontScale } = useWindowDimensions();
   const second = voice2(settings);
-  const cols = atLeastScale(fontScale, 1.6) ? 3 : width >= 600 ? 6 : 4;
+  const cols = layerColumns(width, fontScale);
   return (
     <Sheet visible={visible} onClose={onClose} testID="sheet-layer">
       <View style={styles.head}>
@@ -149,6 +149,17 @@ export function LayerSheet({
       ))}
     </Sheet>
   );
+}
+
+/**
+ * Columns of the Layer grid: 4 on a phone, 6 on a tablet (3 there from 160 % text, as before). On a phone 3 below 360 dp or
+ * from 130 % text: on 320 dp a fourth column
+ * leaves ~58 dp for a name and "Chipmunk" broke inside the word even at 100 % (B-004); with 3 the tile caps the name's
+ * growth (EffectTile nameMaxScale) and the word stays whole.
+ */
+export function layerColumns(width: number, fontScale: number): number {
+  if (width >= 600) return atLeastScale(fontScale, 1.6) ? 3 : 6;
+  return atLeastScale(fontScale, 1.3) || width < 360 ? 3 : 4;
 }
 
 // ── Background ───────────────────────────────────────────────────────────────
@@ -255,6 +266,9 @@ function NameForm({ initial, onSave, onCancel }: { initial: string; onSave: (nam
     input.current = node;
     form.ref('name')(node);
   };
+  // §5 S-06: an empty name shows its error under the field as soon as it is empty, and Save is dimmed (B-001). A tap on the
+  // dimmed Save still runs the check (focus back on the field), never a silent dead button.
+  const empty = !name.trim();
   return (
     <View style={styles.nameForm}>
       <TextField
@@ -265,7 +279,7 @@ function NameForm({ initial, onSave, onCancel }: { initial: string; onSave: (nam
           setName(v);
           form.clear('name');
         }}
-        error={form.errors.name}
+        error={form.errors.name ?? (empty ? t('studio:name.empty') : undefined)}
         maxLength={NAME_MAX}
         showCount
         selectTextOnFocus
@@ -275,7 +289,7 @@ function NameForm({ initial, onSave, onCancel }: { initial: string; onSave: (nam
       />
       <ButtonRow>
         <Button label={t('studio:name.cancel')} variant="secondary" onPress={onCancel} testID="name-cancel" />
-        <Button label={t('studio:name.save')} onPress={save} testID="name-save" />
+        <Button label={t('studio:name.save')} onPress={save} disabled={empty} onDisabledPress={save} testID="name-save" />
       </ButtonRow>
     </View>
   );

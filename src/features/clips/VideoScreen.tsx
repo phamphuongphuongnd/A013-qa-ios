@@ -11,9 +11,8 @@ import { useEffect, useRef, useState } from 'react';
 import { AppState, Pressable, ScrollView, StyleSheet, View, useWindowDimensions } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
-import { setClipVideo, useClip, type Clip } from '@/data/clips';
+import { clipPeaks, setClipVideo, useClip, type Clip } from '@/data/clips';
 import * as audioIO from '@/engine/audioIO';
-import * as dsp from '@/engine/dsp';
 import type { EngineError } from '@/engine/types';
 import * as video from '@/engine/video';
 import { t } from '@/i18n';
@@ -34,8 +33,12 @@ export function videoBytesNeeded(durationMs: number): number {
   return Math.ceil((durationMs / 1000) * 320_000) + 20 * 1024 * 1024;
 }
 
-/** How long "Paused while you were away" stays before "Creating video…" again. */
-export const AWAY_NOTE_MS = 2500;
+/** How long "Paused while you were away" stays once the video goes on again (2.5 s from 'active' was never seen, B-008). */
+export const AWAY_NOTE_MS = 4000;
+/** …counted once the video has gone this much further after the return… */
+export const AWAY_NOTE_STEP = 0.02;
+/** …and at most this long after the return when it does not. */
+export const AWAY_NOTE_MAX_MS = 15_000;
 
 export function VideoScreen() {
   const params = useLocalSearchParams<{ id: string; edit?: string }>();
@@ -44,18 +47,17 @@ export function VideoScreen() {
   return <VideoBody clip={clip} edit={params.edit === '1'} />;
 }
 
-function usePeaks(file: string): number[] {
+function usePeaks(id: number, file: string): number[] {
   const [peaks, setPeaks] = useState<number[]>([]);
   useEffect(() => {
     let live = true;
-    dsp
-      .peaks(file, 120)
+    clipPeaks({ id, file }, 120)
       .then((v) => live && setPeaks(v))
       .catch(() => {});
     return () => {
       live = false;
     };
-  }, [file]);
+  }, [id, file]);
   return peaks;
 }
 
@@ -63,7 +65,7 @@ function VideoBody({ clip, edit }: { clip: Clip; edit: boolean }) {
   const { colors, radius } = useTheme();
   const insets = useSafeAreaInsets();
   const { width: winWidth, fontScale } = useWindowDimensions();
-  const peaks = usePeaks(clip.file);
+  const peaks = usePeaks(clip.id, clip.file);
   const saved = clip.video;
   const [phase, setPhase] = useState<Phase>(saved && !edit ? 'done' : 'pick');
   const [style, setStyle] = useState<video.VideoStyle>(saved?.style ?? 'circle');
@@ -91,24 +93,48 @@ function VideoBody({ clip, edit }: { clip: Clip; edit: boolean }) {
     watermarkText: t('clips:s08.watermark'),
   };
 
-  // Engine progress while creating.
-  useEffect(() => video.onVideoProgress((f) => setProgress(Math.max(0, Math.min(1, f)))), []);
   // Back from the background while creating: the engine paused and goes on by itself; the screen says so for a moment.
+  // Either signal counts: AppState, or the engine's own pause / resume. The AWAY_NOTE_MS count starts once the video has
+  // gone on by AWAY_NOTE_STEP, not at 'active': a busy phone redraws the app seconds later (and progress sent before the
+  // pause arrives late), so the note was gone before anyone saw it (B-008); AWAY_NOTE_MAX_MS caps it.
   useEffect(() => {
     let left = false;
+    let armed = false;
+    let last = 0;
+    let armedAt = 0;
     let timer: ReturnType<typeof setTimeout> | undefined;
-    const sub = AppState.addEventListener('change', (s) => {
-      if (!running.current) return;
-      if (s === 'background') left = true;
-      if (s === 'active' && left) {
-        left = false;
-        setAway(true);
-        clearTimeout(timer);
-        timer = setTimeout(() => setAway(false), AWAY_NOTE_MS);
+    const hideIn = (ms: number) => {
+      clearTimeout(timer);
+      timer = setTimeout(() => {
+        armed = false;
+        setAway(false);
+      }, ms);
+    };
+    const leave = () => {
+      if (running.current) left = true;
+    };
+    const back = () => {
+      if (!running.current || !left) return;
+      left = false;
+      armed = true;
+      armedAt = last;
+      setAway(true);
+      hideIn(AWAY_NOTE_MAX_MS);
+    };
+    const sub = AppState.addEventListener('change', (s) => (s === 'background' ? leave() : s === 'active' ? back() : undefined));
+    const unpaused = video.onVideoPausedChange((paused) => (paused ? leave() : back()));
+    const unprogress = video.onVideoProgress((f) => {
+      last = Math.max(0, Math.min(1, f));
+      setProgress(last);
+      if (armed && last >= armedAt + AWAY_NOTE_STEP) {
+        armed = false;
+        hideIn(AWAY_NOTE_MS);
       }
     });
     return () => {
       sub.remove();
+      unpaused();
+      unprogress();
       clearTimeout(timer);
     };
   }, []);

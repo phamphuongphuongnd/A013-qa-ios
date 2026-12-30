@@ -62,6 +62,10 @@ export function makeMockEngine(files: TestDeps['files']): MockEngine {
       e.onEncoded?.();
       return { bytes: 160 };
     },
+    async peaks(wav, buckets) {
+      if (!files.files.has(wav)) throw engineError('io', 'no wav');
+      return Array.from({ length: buckets }, (_, i) => ((i % 10) + 1) / 10);
+    },
     async freeBytes() {
       return e.free;
     },

@@ -12,6 +12,8 @@ import { routes } from '@/routes';
 import { showToast } from '@/ui';
 import { IS_IOS } from '@/ui/platform';
 
+import { namedCopy, shareFileName } from './shareCopy';
+
 /** Engine paths are relative to the app's document folder (src/engine/types.ts). */
 export const fileUri = (rel: RelPath): string => new File(Paths.document, rel).uri;
 
@@ -26,12 +28,15 @@ function exists(rel: RelPath): boolean {
 /**
  * The system share sheet with the clip's file (M4A voice, WAV original) or its video. It says nothing about what the user
  * did there, so nothing is recorded afterwards. iOS gets no MIME type (it renamed files "x.m4a.mp4", mobile-bug-patterns).
+ * The file goes out under the clip's name (./shareCopy, B-003).
  */
 export async function shareFile(rel: RelPath, kind: 'audio' | 'video', name: string): Promise<void> {
   if (!exists(rel)) return void showToast({ message: t('clips:toast.noFile'), tone: 'error' });
   try {
-    const mimeType = kind === 'video' ? 'video/mp4' : rel.endsWith('.wav') ? 'audio/wav' : 'audio/mp4';
-    await Sharing.shareAsync(fileUri(rel), IS_IOS ? { dialogTitle: name } : { mimeType, dialogTitle: name });
+    const ext = kind === 'video' ? 'mp4' : rel.endsWith('.wav') ? 'wav' : 'm4a';
+    const mimeType = kind === 'video' ? 'video/mp4' : ext === 'wav' ? 'audio/wav' : 'audio/mp4';
+    const uri = await namedCopy(fileUri(rel), shareFileName(name, ext));
+    await Sharing.shareAsync(uri, IS_IOS ? { dialogTitle: name } : { mimeType, dialogTitle: name });
   } catch {
     showToast({ message: t('clips:toast.failed'), tone: 'error' });
   }

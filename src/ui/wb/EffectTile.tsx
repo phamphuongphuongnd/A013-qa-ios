@@ -86,7 +86,7 @@ export function EffectTile({ effect, selected = false, state = 'idle', favorite 
           ) : null}
         </View>
         <Txt variant="label" align="center" style={styles.name} maxFontSizeMultiplier={nameMaxScale(effect.name, room)}>
-          {effect.name}
+          {breakableName(effect.name)}
         </Txt>
         {playing ? <Eq color={g.fg} /> : null}
       </View>
@@ -100,13 +100,21 @@ const LABEL_CHAR = 13 * 0.66;
 
 /**
  * How far a voice name may grow (U2: at 200 % "Chipmunk" broke as "Chipmun-k" in a 3-column tile): up to 200 %, but never
- * past the size where its longest word (split at spaces and hyphens, where a line may break) still fits `room` dp. Not
- * below 100 %. `room` 0 (not measured yet) = 200 %. Pure.
+ * past the size where its longest word (split at spaces, and after a hyphen — which stays on the first line) still
+ * fits `room` dp. Not below 100 %. `room` 0 (not measured yet) = 200 %. Pure.
  */
 export function nameMaxScale(name: string, room: number): number {
   if (room <= 0) return 2;
-  const longest = Math.max(1, ...name.split(/[\s-]+/).map((w) => w.length));
+  const longest = Math.max(1, ...name.split(/\s+/).flatMap((w) => w.split(/(?<=-)/)).map((w) => w.length));
   return Math.max(1, Math.min(2, Math.floor((room / (longest * LABEL_CHAR)) * 100) / 100));
+}
+
+/**
+ * The name as drawn: a zero-width space after each hyphen, so Android breaks "Walkie-talkie" as "Walkie-" / "talkie"
+ * (it broke "Walkie-tal" / "kie" on 320 dp at 130 %, the B-004 family). Screen readers get the plain name (the tile's label).
+ */
+export function breakableName(name: string): string {
+  return name.replace(/-(?=\S)/g, '-\u200B');
 }
 
 /**

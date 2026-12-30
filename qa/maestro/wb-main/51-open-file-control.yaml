@@ -1,0 +1,21 @@
+appId: com.mandaglobalvn.warblebox
+name: open-file-control
+---
+# Control for 50: "Open a file" straight from Home (no sheet before it). Picker shows here but not after the S-02 sheet →
+# a real bug of the sheet's follow-up; not here either → the simulator does not show this picker.
+- launchApp:
+    permissions:
+      microphone: allow
+- extendedWaitUntil:
+    visible:
+      id: "open-file"
+    timeout: 60000
+- tapOn:
+    id: "open-file"
+- extendedWaitUntil:
+    visible: "Cancel|Browse|Recents|Open"
+    timeout: 30000
+- takeScreenshot: tc407c-01-picker-from-home
+- tapOn:
+    text: "Cancel"
+    optional: true

@@ -41,6 +41,11 @@ export const clips = sqliteTable(
     /** { style, palette, showTitle, showVoice, watermark } */
     videoStyleJson: text('video_style_json'),
     videoBytes: integer('video_bytes').notNull().default(0),
+    /**
+     * Voices only: the static waveform as a JSON array of VOICE_PEAKS values 0…1 (loudest = 1), taken from the rendered
+     * WAV at Save. The engine reads peaks from WAV only and a voice is an M4A (B-002: flat wave on S-07 / in the video).
+     */
+    peaksJson: text('peaks_json'),
     createdAt: integer('created_at').notNull(),
     updatedAt: integer('updated_at').notNull(),
   },

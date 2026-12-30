@@ -1,0 +1,29 @@
+appId: com.mandaglobalvn.warblebox
+name: recording-terminate
+---
+# TC-408 part 2: recording → the app is killed (simctl terminate = stopApp) → open: "We recovered your last recording" on Home.
+- launchApp:
+    permissions:
+      microphone: allow
+- extendedWaitUntil:
+    visible:
+      id: "record-button"
+    timeout: 60000
+- tapOn:
+    id: "record-button"
+- extendedWaitUntil:
+    visible:
+      id: "stop-button"
+    timeout: 30000
+- extendedWaitUntil:
+    visible: ".*0:0[2-9].*"
+    timeout: 20000
+    optional: true
+- stopApp
+- launchApp:
+    permissions:
+      microphone: allow
+- extendedWaitUntil:
+    visible: "We recovered your last recording"
+    timeout: 40000
+- takeScreenshot: tc408b-01-recovered

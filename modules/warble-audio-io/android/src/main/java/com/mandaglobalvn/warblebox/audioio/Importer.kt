@@ -94,17 +94,9 @@ class Importer(private val context: Context, private val store: PartialStore, pr
                 }
                 if (take < n) full = true
             }
-            while (!outDone && !full) {
-                if (cancelled) throw EngineException("cancelled")
-                if (!inDone) {
-                    val ix = codec.dequeueInputBuffer(5_000)
-                    if (ix >= 0) {
-                        val n = ex.readSampleData(codec.getInputBuffer(ix)!!, 0)
-                        if (n < 0) { codec.queueInputBuffer(ix, 0, 0, 0, MediaCodec.BUFFER_FLAG_END_OF_STREAM); inDone = true }
-                        else { codec.queueInputBuffer(ix, 0, n, ex.sampleTime, 0); ex.advance() }
-                    }
-                }
-                val ox = codec.dequeueOutputBuffer(info, 5_000)
+            /** One output of the decoder; false when it had none ready. */
+            fun takeOutput(waitUs: Long): Boolean {
+                val ox = codec.dequeueOutputBuffer(info, waitUs)
                 when {
                     ox == MediaCodec.INFO_OUTPUT_FORMAT_CHANGED -> {
                         val of = codec.outputFormat
@@ -130,7 +122,26 @@ class Importer(private val context: Context, private val store: PartialStore, pr
                         codec.releaseOutputBuffer(ox, false)
                         if (info.flags and MediaCodec.BUFFER_FLAG_END_OF_STREAM != 0) outDone = true
                     }
+                    ox == MediaCodec.INFO_TRY_AGAIN_LATER -> return false
                 }
+                return true
+            }
+            // Feed and drain without blocking; wait briefly only when the decoder had nothing either way (B-007: a 5 ms wait
+            // on both sides of every turn, one output per turn — the AacEncoder loop measured 4x faster on the A13 this way).
+            while (!outDone && !full) {
+                if (cancelled) throw EngineException("cancelled")
+                var progressed = false
+                if (!inDone) {
+                    val ix = codec.dequeueInputBuffer(0)
+                    if (ix >= 0) {
+                        progressed = true
+                        val n = ex.readSampleData(codec.getInputBuffer(ix)!!, 0)
+                        if (n < 0) { codec.queueInputBuffer(ix, 0, 0, 0, MediaCodec.BUFFER_FLAG_END_OF_STREAM); inDone = true }
+                        else { codec.queueInputBuffer(ix, 0, n, ex.sampleTime, 0); ex.advance() }
+                    }
+                }
+                while (!outDone && !full && takeOutput(0)) progressed = true
+                if (!progressed && !outDone && !full) takeOutput(2_000)
             }
             if (full) truncated = true else rs?.flush(sink)
             if (full || (srcMs > maxMs + 50)) truncated = true

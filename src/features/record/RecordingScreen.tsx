@@ -8,7 +8,7 @@
 import { router, useIsFocused } from 'expo-router';
 import { activateKeepAwakeAsync, deactivateKeepAwake } from 'expo-keep-awake';
 import { useEffect, useRef, useState } from 'react';
-import { Animated, AppState, Pressable, StyleSheet, View } from 'react-native';
+import { Animated, AppState, Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import {
@@ -41,10 +41,13 @@ const KEEP_AWAKE_TAG = 'warblebox-recording';
 /** The live wave redraws at most this often (levels arrive ~30/s; drawing each is wasted work). */
 const WAVE_FRAME_MS = 66;
 
+// Only a known "away" state waits ('unknown' / unset at start counts as in front).
+const away = (st: string | null | undefined) => st === 'background' || st === 'inactive';
+/** How long an 'active' state is doubted after the engine stopped because the app left (JS hears 'background' later). */
+const LEFT_SETTLE_MS = 1500;
+
 /** Runs `fn` now if the app is in front, else the moment it comes back (a stop while the app was away, §3.2). */
 function whenActive(fn: () => void): () => void {
-  // Only a known "away" state waits ('unknown' / unset at start counts as in front).
-  const away = (st: string | null | undefined) => st === 'background' || st === 'inactive';
   if (!away(AppState.currentState)) {
     fn();
     return () => {};
@@ -56,6 +59,46 @@ function whenActive(fn: () => void): () => void {
   });
   return () => sub.remove();
 }
+
+/**
+ * The engine stopped because the app left (§3.2: Studio + the toast when the person comes back). Its event can reach JS
+ * before AppState says 'background', so 'active' then is not believed: `fn` runs on the first 'active' after an away
+ * state, or after LEFT_SETTLE_MS if no away state ever came (B-100: the toast was shown in the background and missed).
+ */
+function whenBack(fn: () => void): () => void {
+  let seenAway = away(AppState.currentState);
+  let over = false;
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  const end = () => {
+    over = true;
+    clearTimeout(timer);
+    sub.remove();
+  };
+  const sub = AppState.addEventListener('change', (s) => {
+    if (over) return;
+    if (away(s)) {
+      seenAway = true;
+      clearTimeout(timer);
+    } else if (seenAway) {
+      end();
+      fn();
+    }
+  });
+  if (!seenAway)
+    timer = setTimeout(() => {
+      if (over || seenAway || away(AppState.currentState)) return;
+      end();
+      fn();
+    }, LEFT_SETTLE_MS);
+  return end;
+}
+
+/** Shows what a stop leads to: now (a tap on Stop) or once the app is in front again (whenActive / whenBack). */
+type Show = (fn: () => void) => () => void;
+const now: Show = (fn) => {
+  fn();
+  return () => {};
+};
 
 export function RecordingScreen() {
   const l = useLook();
@@ -85,24 +128,33 @@ export function RecordingScreen() {
     if (alive.current) setPhase(p);
   };
 
-  /** The engine's file → an original → Studio (+ the stop's message). Under 0.5 s: nothing kept, back to Record. */
-  const finish = async (r: RecordingResult) => {
+  /**
+   * The engine's file → an original → Studio (+ the stop's message). Under 0.5 s: nothing kept, back to Record. The clip is
+   * kept at once; only what the person sees waits for `show` (B-009: kept after coming back, the stopped screen stayed ~2 s).
+   */
+  const finish = async (r: RecordingResult, show: Show = now) => {
     if (r.durationMs < MIN_CLIP_MS) {
       deleteRelFile(r.file);
-      showToast({ message: t('record:s04.tooShort'), tone: 'info' });
-      router.back();
+      unwait.current = show(() => {
+        showToast({ message: t('record:s04.tooShort'), tone: 'info' });
+        router.back();
+      });
       return;
     }
     const clip = await addOriginal({ file: r.file, durationMs: r.durationMs, origin: 'mic' });
     if (r.stoppedBy === 'no_space') {
       // "Storage almost full" first; OK opens Studio (DOI-CHIEU b-2: saved, not paused).
-      if (alive.current) setFull({ id: clip.id, silent: r.silent });
+      unwait.current = show(() => {
+        if (alive.current) setFull({ id: clip.id, silent: r.silent });
+      });
       return;
     }
     const message =
       r.stoppedBy === 'limit' ? t('record:s04.limit') : r.stoppedBy === 'mic_revoked' ? t('record:s04.micOff') : r.stoppedBy === 'background' ? t('record:s04.leftApp') : null;
-    router.replace(studioHref(clip.id, r.silent));
-    if (message) showToast({ message, tone: 'info' });
+    unwait.current = show(() => {
+      router.replace(studioHref(clip.id, r.silent));
+      if (message) showToast({ message, tone: 'info' });
+    });
   };
 
   useEffect(() => {
@@ -131,7 +183,9 @@ export function RecordingScreen() {
         done.current = true;
         go('saving');
         setAsking(false);
-        unwait.current = whenActive(() => void finish(r));
+        void finish(r, r.stoppedBy === 'background' ? whenBack : whenActive).catch(() => {
+          unwait.current = whenActive(() => router.back());
+        });
       }),
     ];
     startRecording(newRecordingPath()).then(
@@ -233,78 +287,81 @@ export function RecordingScreen() {
 
   return (
     <View style={[styles.root, { backgroundColor: l.bg, paddingTop: insets.top, paddingBottom: insets.bottom }]} onLayout={firstContentShown} testID="recording-screen">
-      <View style={styles.top}>
-        <Button variant="text" tone="ink" label={t('record:s04.cancel')} onPress={() => void cancel()} maxScale={1.5} testID="recording-cancel" style={styles.cancel} />
-      </View>
-      <View style={[styles.head, { paddingTop: band ? 8 : 32 }]}>
-        {band ? null : (
-          <View style={styles.status} testID={paused ? 'status-paused' : 'status-recording'}>
-            {paused ? <WbIcon name="pause" size={16} color={l.ink2} solid /> : <BlinkDot color={l.accent} on={phase === 'recording'} />}
-            <Txt variant="bodyStrong" style={{ color: paused ? l.ink2 : l.ink }}>
-              {paused ? t('record:s04.paused') : t('record:s04.recording')}
-            </Txt>
-          </View>
-        )}
-        <Txt
-          accessibilityLabel={t('record:s04.timerA11y', { time: clock(elapsed) })}
-          variant="timer"
-          maxFontSizeMultiplier={1.3}
-          style={[styles.timer, { color: clockColor }]}
-          testID={last ? 'timer-warning' : 'timer'}
-        >
-          {clock(elapsed)}
-        </Txt>
-      </View>
-      {band ? (
-        <View style={styles.bandWrap}>
-          <Band text={bandText} testID={`band-${band}`}>
-            <Button variant="text" size="sm" label={t('record:s04.resume')} onPress={() => void resume()} testID="band-resume" />
-            <Button variant="text" size="sm" tone="ink" label={t('record:s04.stop')} onPress={() => void stop()} testID="band-stop" />
-          </Band>
+      {/* Scrolls only when the content is taller than the screen (320 dp + 200 % text + the interruption band: B-103). */}
+      <ScrollView style={styles.flex} contentContainerStyle={styles.scroll} bounces={false} showsVerticalScrollIndicator={false}>
+        <View style={styles.top}>
+          <Button variant="text" tone="ink" label={t('record:s04.cancel')} onPress={() => void cancel()} maxScale={1.5} testID="recording-cancel" style={styles.cancel} />
         </View>
-      ) : null}
-      <View style={styles.waveBox} onLayout={(e) => setWaveH(Math.min(300, Math.floor(e.nativeEvent.layout.height)))}>
-        {waveH > 0 ? <LiveWave levels={levels} height={waveH} paused={paused} /> : null}
-      </View>
-      <View style={styles.quiet} testID={quiet && phase === 'recording' ? 'quiet-hint' : 'quiet-none'}>
-        {quiet && phase === 'recording' ? (
-          <>
-            <WbIcon name="micOff" size={20} color={l.warning} />
-            <Txt variant="bodyStrong" style={{ color: l.warning, flexShrink: 1 }} accessibilityLiveRegion="polite">
-              {t('record:s04.quiet')}
-            </Txt>
-          </>
-        ) : null}
-      </View>
-      <View style={styles.controls}>
-        <View style={styles.side}>
-          <Pressable
-            onPress={() => void (paused ? resume() : pause())}
-            disabled={phase === 'starting' || phase === 'saving'}
-            accessibilityRole="button"
-            accessibilityLabel={pauseLabel}
-            accessibilityState={{ disabled: phase === 'starting' || phase === 'saving' }}
-            style={[styles.pauseBtn, { backgroundColor: l.surface2 }]}
-            testID={paused ? 'resume-button' : 'pause-button'}
+        <View style={[styles.head, { paddingTop: band ? 8 : 32 }]}>
+          {band ? null : (
+            <View style={styles.status} testID={paused ? 'status-paused' : 'status-recording'}>
+              {paused ? <WbIcon name="pause" size={16} color={l.ink2} solid /> : <BlinkDot color={l.accent} on={phase === 'recording'} />}
+              <Txt variant="bodyStrong" style={{ color: paused ? l.ink2 : l.ink }}>
+                {paused ? t('record:s04.paused') : t('record:s04.recording')}
+              </Txt>
+            </View>
+          )}
+          <Txt
+            accessibilityLabel={t('record:s04.timerA11y', { time: clock(elapsed) })}
+            variant="timer"
+            maxFontSizeMultiplier={1.3}
+            style={[styles.timer, { color: clockColor }]}
+            testID={last ? 'timer-warning' : 'timer'}
           >
-            <WbIcon name={paused ? 'mic' : 'pause'} size={24} color={l.ink} solid={!paused} />
-          </Pressable>
-          <Txt variant="caption" style={[styles.sideLabel, font(600, 13, 16)]} maxFontSizeMultiplier={1.5} importantForAccessibility="no" accessibilityElementsHidden>
-            {pauseLabel}
+            {clock(elapsed)}
           </Txt>
         </View>
-        <RecordButton
-          mode="stop"
-          onPress={() => void stop()}
-          disabled={phase === 'starting' || phase === 'saving'}
-          accessibilityLabel={t('record:s04.stopA11y')}
-          testID="stop-button"
-        />
-        <View style={styles.side} />
-      </View>
-      <Txt variant="caption" align="center" style={[styles.limit, last ? [font(600, 13, 18), { color: l.warning }] : { color: l.ink2 }]} testID={last ? 'time-left' : 'up-to'}>
-        {last ? t('record:s04.left', { time: timeLeft(elapsed) }) : t('record:s04.upTo')}
-      </Txt>
+        {band ? (
+          <View style={styles.bandWrap}>
+            <Band text={bandText} testID={`band-${band}`}>
+              <Button variant="text" size="sm" label={t('record:s04.resume')} onPress={() => void resume()} testID="band-resume" />
+              <Button variant="text" size="sm" tone="ink" label={t('record:s04.stop')} onPress={() => void stop()} testID="band-stop" />
+            </Band>
+          </View>
+        ) : null}
+        <View style={styles.waveBox} onLayout={(e) => setWaveH(Math.min(300, Math.floor(e.nativeEvent.layout.height)))}>
+          {waveH > 0 ? <LiveWave levels={levels} height={waveH} paused={paused || phase === 'saving'} /> : null}
+        </View>
+        <View style={styles.quiet} testID={quiet && phase === 'recording' ? 'quiet-hint' : 'quiet-none'}>
+          {quiet && phase === 'recording' ? (
+            <>
+              <WbIcon name="micOff" size={20} color={l.warning} />
+              <Txt variant="bodyStrong" style={{ color: l.warning, flexShrink: 1 }} accessibilityLiveRegion="polite">
+                {t('record:s04.quiet')}
+              </Txt>
+            </>
+          ) : null}
+        </View>
+        <View style={styles.controls}>
+          <View style={styles.side}>
+            <Pressable
+              onPress={() => void (paused ? resume() : pause())}
+              disabled={phase === 'starting' || phase === 'saving'}
+              accessibilityRole="button"
+              accessibilityLabel={pauseLabel}
+              accessibilityState={{ disabled: phase === 'starting' || phase === 'saving' }}
+              style={[styles.pauseBtn, { backgroundColor: l.surface2 }]}
+              testID={paused ? 'resume-button' : 'pause-button'}
+            >
+              <WbIcon name={paused ? 'mic' : 'pause'} size={24} color={l.ink} solid={!paused} />
+            </Pressable>
+            <Txt variant="caption" style={[styles.sideLabel, font(600, 13, 16)]} maxFontSizeMultiplier={1.5} importantForAccessibility="no" accessibilityElementsHidden>
+              {pauseLabel}
+            </Txt>
+          </View>
+          <RecordButton
+            mode="stop"
+            onPress={() => void stop()}
+            disabled={phase === 'starting' || phase === 'saving'}
+            accessibilityLabel={t('record:s04.stopA11y')}
+            testID="stop-button"
+          />
+          <View style={styles.side} />
+        </View>
+        <Txt variant="caption" align="center" style={[styles.limit, last ? [font(600, 13, 18), { color: l.warning }] : { color: l.ink2 }]} testID={last ? 'time-left' : 'up-to'}>
+          {last ? t('record:s04.left', { time: timeLeft(elapsed) }) : t('record:s04.upTo')}
+        </Txt>
+      </ScrollView>
       <ConfirmDialog
         visible={asking}
         title={t('record:s04.discardTitle')}
@@ -368,6 +425,8 @@ function BlinkDot({ color, on }: { color: string; on: boolean }) {
 
 const styles = StyleSheet.create({
   root: { flex: 1 },
+  flex: { flex: 1 },
+  scroll: { flexGrow: 1 },
   top: { minHeight: 56, flexDirection: 'row', alignItems: 'center', paddingHorizontal: 4 },
   cancel: { alignSelf: 'center' },
   head: { alignItems: 'center', paddingHorizontal: 16 },

@@ -15,6 +15,7 @@ import { whileInFlight } from '@/db/services/inFlight';
 
 import { asNoSpace, dropFiles, newVoicePath, tempWavFor } from './files';
 import type { ClipDeps } from './ports';
+import { devLog } from '@/diag/devLog';
 
 /** Headroom on top of the files themselves (product.md §3.5). */
 export const SAVE_HEADROOM_BYTES = 20 * 1024 * 1024;
@@ -32,6 +33,15 @@ export function bytesNeededToSave(sourceMs: number, settings: VoiceSettings): nu
 }
 
 let queue: Promise<unknown> = Promise.resolve();
+
+/** How many waveform values a voice keeps (S-07 draws ~80 bars on a phone, the video 120; more are max-resampled down). */
+export const VOICE_PEAKS = 400;
+
+function peaksJson(peaks: readonly number[] | null): string | null {
+  if (!peaks?.length) return null;
+  return JSON.stringify(peaks.map((v) => (Number.isFinite(v) ? Math.round(Math.min(1, Math.max(0, v)) * 1000) / 1000 : 0)));
+}
+
 /** One save at a time (the engine renders one thing at a time; a second Save waits instead of cancelling the first). */
 function serial<T>(run: () => Promise<T>): Promise<T> {
   const next = queue.then(run, run);
@@ -77,9 +87,16 @@ async function save(
   const source = src;
   return whileInFlight(out, async () => {
     try {
+      const t0 = Date.now();
       const r = await d.engine.renderToWav(source.file, canonical, wav, (f) => report(f * 0.85));
+      const t1 = Date.now();
       report(0.85);
+      // The waveform comes from the WAV now: the M4A cannot be read for peaks later (B-002). No peaks = a flat wave, not a failed save.
+      const peaks = await d.engine.peaks(wav, VOICE_PEAKS).catch(() => null);
+      const t2 = Date.now();
       const enc = await d.engine.encodeM4a(wav, out);
+      // B-006: where a long save spends its time (QA builds only).
+      devLog(`WarbleSave ${Math.round(r.durationMs)} ms clip: render ${t1 - t0} ms · peaks ${t2 - t1} ms · encode ${Date.now() - t2} ms`);
       dropFiles(d, [wav]);
       report(0.95);
       const now = d.clock.now().getTime();
@@ -98,6 +115,7 @@ async function save(
           sizeBytes: enc.bytes > 0 ? enc.bytes : d.files.size(out),
           settingsJson: json,
           settingsHash: hash,
+          peaksJson: peaksJson(peaks),
           createdAt: now,
           updatedAt: now,
         });

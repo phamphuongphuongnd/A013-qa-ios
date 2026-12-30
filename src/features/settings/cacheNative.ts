@@ -2,8 +2,8 @@
 import { Directory, File, Paths } from 'expo-file-system';
 
 const MIN_AGE_MS = 10_000;
-/** Last exported backup · picked backups · picked pictures · pictures being resized · last PDF / CSV export · expo-print. */
-const FOLDERS = ['backup', 'DocumentPicker', 'ImagePicker', 'ImageManipulator', 'export', 'Print'];
+/** Last exported backup · picked backups · picked pictures · pictures being resized · last PDF / CSV export · expo-print · last shared copy. */
+const FOLDERS = ['backup', 'DocumentPicker', 'ImagePicker', 'ImageManipulator', 'export', 'Print', 'share'];
 
 /** Delete all: nothing of the user's stays behind in the cache either. Never throws. */
 export function emptyCache(): void {
@@ -14,6 +14,27 @@ export function emptyCache(): void {
     } catch {
       // Cache only.
     }
+  }
+}
+
+/** The pickers' own copy folders: a picked file is copied there whole before S-10 reads it. */
+const PICK_FOLDERS = ['DocumentPicker', 'ImagePicker'];
+
+/**
+ * S-10 is done with a picked file (imported, cancelled, failed): its copy in the cache goes now, not at the next start
+ * (B-102: 50 MB left behind made "Not enough storage" worse). Only a file inside the pickers' cache folders is touched.
+ * Never throws.
+ */
+export function dropPickedCopy(uri: string): boolean {
+  try {
+    const cache = Paths.cache.uri.replace(/\/?$/, '/');
+    if (!uri.startsWith(cache) || !PICK_FOLDERS.some((d) => uri.startsWith(`${cache}${d}/`))) return false;
+    const f = new File(uri);
+    if (!f.exists) return false;
+    f.delete();
+    return true;
+  } catch {
+    return false;
   }
 }
 

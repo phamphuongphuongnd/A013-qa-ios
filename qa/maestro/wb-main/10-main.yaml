@@ -1,0 +1,88 @@
+appId: com.mandaglobalvn.warblebox
+name: main-flow
+---
+# TC-403 (F-01…F-04, F-10): onboarding (Skip → page 3 → "Let's go") → record 3 s (system microphone question) → Studio →
+# Chipmunk, Robot → Save → S-07 → Share. iPhone 16 · text 1.0 · light.
+# "unset": Maestro grants every permission at launch unless told otherwise — the first-time S-02 + system question must show.
+- launchApp:
+    clearState: true
+    permissions:
+      microphone: unset
+- extendedWaitUntil:
+    visible:
+      id: "onboarding-skip"
+    timeout: 60000
+- takeScreenshot: tc403-01-onboarding
+- tapOn:
+    id: "onboarding-skip"
+- extendedWaitUntil:
+    visible:
+      id: "get-started"
+    timeout: 15000
+- assertVisible: "Good to know"
+- takeScreenshot: tc403-02-honest
+- tapOn:
+    id: "get-started"
+- extendedWaitUntil:
+    visible:
+      id: "tab-index"
+    timeout: 30000
+- assertVisible: "Tap to record"
+- takeScreenshot: tc403-03-home
+- tapOn:
+    id: "record-button"
+- extendedWaitUntil:
+    visible:
+      id: "mic-allow"
+    timeout: 15000
+- takeScreenshot: tc403-04-mic-sheet
+- assertVisible: "Warblebox needs your microphone"
+- tapOn:
+    id: "mic-allow"
+- takeScreenshot: tc403-05-system-question
+- retry:
+    maxRetries: 3
+    commands:
+      - tapOn:
+          text: "OK|Allow"
+- extendedWaitUntil:
+    visible:
+      id: "stop-button"
+    timeout: 30000
+- extendedWaitUntil:
+    visible: ".*0:0[3-9].*"
+    timeout: 20000
+    optional: true
+- takeScreenshot: tc403-06-recording
+- tapOn:
+    id: "stop-button"
+- extendedWaitUntil:
+    visible:
+      id: "tile-chipmunk"
+    timeout: 60000
+- takeScreenshot: tc403-07-studio
+# The save (S-06 → S-07) with two voices tried first.
+- runFlow:
+    file: ../../helpers/wb-save-voice.yaml
+    env:
+      P: "tc403"
+- assertVisible:
+    id: "clip-meta"
+- assertVisible: "Save to Files"
+- assertNotVisible: "Set as ringtone"
+- tapOn:
+    id: "clip-share"
+- extendedWaitUntil:
+    visible: "Copy|AirDrop|Save to Files|Close|Add to Reading List"
+    timeout: 20000
+- takeScreenshot: tc403-08-share-sheet
+- tapOn:
+    text: "Close"
+    optional: true
+# The sheet fills the lower 45 %: a tap on the dimmed part above it closes it.
+- tapOn:
+    point: "50%,15%"
+- extendedWaitUntil:
+    visible:
+      id: "clip-share"
+    timeout: 15000

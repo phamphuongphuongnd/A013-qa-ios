@@ -2,10 +2,12 @@ import { router, Tabs, useNavigation } from 'expo-router';
 import { useEffect } from 'react';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
+import { useLibrarySelecting } from '@/features/clips/selecting';
 import { t } from '@/i18n';
 import { preloadTabs } from '@/navigation/tabPreload';
+import { TabsBar } from '@/navigation/TabsBar';
 import { useTheme } from '@/theme';
-import { TabBar, TabRail, useRail, useTabBarHeight, useToastOffset } from '@/ui';
+import { useRail, useTabBarHeight, useToastOffset } from '@/ui';
 
 /**
  * The tabs (Record · My clips, product.md §4; ui/TabBar.tsx TABS). Phones: bar at the bottom; from 600 dp: rail on the left. Toasts clear the bar while a tab is in front.
@@ -15,7 +17,9 @@ export default function TabsLayout() {
   const rail = useRail();
   const insets = useSafeAreaInsets();
   const barHeight = useTabBarHeight();
-  useToastOffset(rail ? 16 : barHeight + 12);
+  // No bar while My clips selects rows (B-201): toasts sit where it was.
+  const selecting = useLibrarySelecting();
+  useToastOffset(rail || selecting ? 16 : barHeight + 12);
   // The first tap on another tab then finds it built.
   const navigation = useNavigation();
   useEffect(() => preloadTabs((href) => router.prefetch(href as never), () => navigation.isFocused()), [navigation]);
@@ -36,7 +40,7 @@ export default function TabsLayout() {
           const event = emitter.emit({ type: 'tabPress', target: target.key, canPreventDefault: true });
           if (name !== active && !event.defaultPrevented) navigateToTab(target.key);
         };
-        return rail ? <TabRail active={active} onSelect={select} /> : <TabBar active={active} onSelect={select} />;
+        return <TabsBar rail={rail} active={active} onSelect={select} />;
       }}
     >
       <Tabs.Screen name="index" options={{ title: t('common:tabs.record') }} />

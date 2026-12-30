@@ -5,7 +5,7 @@
 export { WB_WORDS, clock, voiceTileLabel } from './a11y';
 export { AmbienceIcon, VoiceIcon, WB_ICON_NAMES, WbIcon, voiceGroup, type WbIconName } from './icons';
 export { Eq, Spin, useLoop, useReduceMotion } from './motion';
-export { EffectTile, nameMaxScale, voiceColumns, type EffectTileProps, type TileState } from './EffectTile';
+export { EffectTile, breakableName, nameMaxScale, voiceColumns, type EffectTileProps, type TileState } from './EffectTile';
 export { PlayButton, PlayerBar, Waveform, barCount, resamplePeaks, type PlayerBarProps } from './PlayerBar';
 export { RecordButton, type RecordButtonProps } from './RecordButton';
 export { LiveWave, liveBarCount } from './LiveWave';

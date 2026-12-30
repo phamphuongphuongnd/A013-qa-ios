@@ -20,14 +20,17 @@ export const engine = {
   progress: null as null | ((pos: number, dur: number) => void),
   end: null as null | (() => void),
   videoProgress: null as null | ((f: number) => void),
+  videoPaused: null as null | ((paused: boolean) => void),
   video: null as null | Deferred<{ bytes: number; durationMs: number }>,
   videoOpts: null as null | Record<string, unknown>,
   free: 8 * 1024 ** 3,
   saveFails: false,
   playFails: false,
   saveToFiles: true,
+  /** false = Android 9 and older (no MediaStore write without a permission). */
+  canSaveSound: true,
   reset() {
-    Object.assign(engine, { calls: [], progress: null, end: null, videoProgress: null, video: null, videoOpts: null, free: 8 * 1024 ** 3, saveFails: false, playFails: false, saveToFiles: true });
+    Object.assign(engine, { calls: [], progress: null, end: null, videoProgress: null, videoPaused: null, video: null, videoOpts: null, free: 8 * 1024 ** 3, saveFails: false, playFails: false, saveToFiles: true, canSaveSound: true });
   },
   finishVideo() {
     engine.video?.resolve({ bytes: 1_000_000, durationMs: 8000 });
@@ -55,6 +58,7 @@ export function audioIO() {
       log(`sound ${m4a} ${kind} ${title}`);
       if (engine.saveFails) throw err('io');
     },
+    canSaveAsSound: () => engine.canSaveSound,
     openSoundSettings: () => log('sound-settings'),
     saveToFiles: async (file: string, name: string) => (log(`files ${file} ${name}`), engine.saveToFiles),
     freeBytes: async () => engine.free,
@@ -80,22 +84,36 @@ export function video() {
       engine.video?.reject(err('cancelled'));
     },
     onVideoProgress: (cb: (f: number) => void) => ((engine.videoProgress = cb), () => {}),
+    onVideoPausedChange: (cb: (paused: boolean) => void) => ((engine.videoPaused = cb), () => {}),
   };
 }
 
 /** expo-file-system: every clip file is there unless listed in `missing`. */
-export const files = { missing: new Set<string>() };
+export const files = { missing: new Set<string>(), copies: [] as string[], copyFails: false };
 export function fileSystem() {
   class File {
     uri: string;
-    constructor(dir: { uri: string }, rel: string) {
-      this.uri = `${dir.uri}/${rel}`;
+    constructor(dir: { uri: string } | string, rel?: string) {
+      this.uri = typeof dir === 'string' ? dir : `${dir.uri}/${rel}`;
     }
     get exists() {
       return !files.missing.has(this.uri.replace('file:///doc/', ''));
     }
+    async copy(to: File) {
+      if (files.copyFails) throw new Error('copy failed');
+      files.copies.push(`${this.uri} → ${to.uri}`);
+    }
   }
-  return { File, Paths: { document: { uri: 'file:///doc' } } };
+  class Directory {
+    uri: string;
+    constructor(dir: { uri: string }, rel: string) {
+      this.uri = `${dir.uri}/${rel}`;
+    }
+    exists = false;
+    delete() {}
+    create() {}
+  }
+  return { File, Directory, Paths: { document: { uri: 'file:///doc' }, cache: { uri: 'file:///cache' } } };
 }
 
 export const shared: { uri: string; opts: unknown }[] = [];

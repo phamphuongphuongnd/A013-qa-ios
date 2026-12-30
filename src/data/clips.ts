@@ -10,7 +10,7 @@
  * product.md §8) before rendering a screen that reads clips.
  */
 import { TABLE_NAMES } from '@/db/repos/data';
-import { clipTotals, getClip, listClips, listVoicesOf, recentClips } from '@/db/repos/clips';
+import { clipTotals, getClip, getClipPeaks, listClips, listVoicesOf, recentClips } from '@/db/repos/clips';
 import { listFavorites } from '@/db/repos/favorites';
 import { deleteAllData } from '@/db/services/deleteAll';
 import { CACHE_DIR } from '@/db/services/paths';
@@ -47,6 +47,7 @@ function D(): ClipDeps {
         renderToWav: (...a) => dsp.renderToWav(...a),
         cancelRender: () => dsp.cancelRender(),
         encodeM4a: (...a) => audioIO.encodeM4a(...a),
+        peaks: (...a) => dsp.peaks(...a),
         freeBytes: () => audioIO.freeBytes(),
         recoverPartial: () => audioIO.recoverPartial(),
       },
@@ -111,6 +112,23 @@ export function useFavoriteEffects(): EffectId[] {
 /** One clip right now (outside render, e.g. before navigating). */
 export function getClipNow(id: number): Clip | null {
   return getClip(D().db, id);
+}
+
+/**
+ * `n` waveform values 0…1 for a clip (S-07 player, the video): a voice's stored peaks (its M4A cannot be read for peaks,
+ * B-002), else the engine reads the WAV. Rejects like dsp.peaks when neither works (the caller draws a flat line).
+ */
+export async function clipPeaks(clip: Pick<Clip, 'id' | 'file'>, n: number): Promise<number[]> {
+  if (n <= 0) return [];
+  const kept = getClipPeaks(D().db, clip.id);
+  if (!kept) return dsp.peaks(clip.file, n);
+  return Array.from({ length: n }, (_, i) => {
+    const a = Math.floor((i * kept.length) / n);
+    const b = Math.max(a + 1, Math.floor(((i + 1) * kept.length) / n));
+    let m = 0;
+    for (let k = a; k < b && k < kept.length; k++) m = Math.max(m, kept[k] ?? 0);
+    return m;
+  });
 }
 
 // ── Writes ───────────────────────────────────────────────────────────────────
