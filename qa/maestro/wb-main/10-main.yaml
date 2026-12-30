@@ -72,10 +72,18 @@ name: main-flow
 - assertNotVisible: "Set as ringtone"
 - tapOn:
     id: "clip-share"
+# The system share sheet itself (its list view), not "Save to Files" of S-07 behind it.
 - extendedWaitUntil:
-    visible: "Copy|AirDrop|Save to Files|Close|Add to Reading List"
-    timeout: 20000
+    visible:
+      id: "ActivityListView"
+    timeout: 30000
 - takeScreenshot: tc403-08-share-sheet
+# B-401: the file shown in the sheet's header is named after the clip, not the store's internal name (v-<date>-<time>-<code>).
+- assertVisible:
+    id: "LP.CaptionBar.TopCaption"
+    text: "Recording 1.*Chipmunk.*"
+- assertNotVisible:
+    text: "v-20.*"
 - tapOn:
     text: "Close"
     optional: true
