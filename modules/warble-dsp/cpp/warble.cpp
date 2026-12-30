@@ -224,7 +224,7 @@ struct Recipe {
 Recipe recipeFor(Effect e) {
 	Recipe r;
 	switch (e) {
-	// Chipmunk ≠ Kid (the owner 29/12, real Vietnamese voice: "chi ≈ ki"): Chipmunk = very high + fast, formants follow;
+	// Chipmunk ≠ Kid (Phương 29/12, real Vietnamese voice: "chi ≈ ki"): Chipmunk = very high + fast, formants follow;
 	// Kid = moderately high at normal speed, child formants, thin low end, presence + breath.
 	case Effect::Chipmunk: r.semis = 9; r.formantSemis = 5; r.formantComp = true; r.speed = 1.2f; r.hpHz = 200; r.gainDb = -1; break;
 	case Effect::Giant: r.semis = -6; r.speed = 0.88f; r.peakHz = 120; r.peakDb = 4; r.room = 0.5f; r.size = 1.3f; r.wet = 0.12f; break;

@@ -1,0 +1,44 @@
+# TC-401 (L4 ios): the DSP core's golden file on Apple — warble-cli golden (44 cases: frame counts, per-block RMS ± 0.5 dB,
+# loudness ± 0.3 LU) built from modules/warble-dsp/cpp, run natively on macOS (arm64) AND inside a booted iOS simulator.
+# Started by pushing the branch `dsp-golden` (not qa-ios/*: no app build). One macOS job, ~10 min.
+name: dsp-golden
+on:
+  push:
+    branches: [dsp-golden]
+jobs:
+  golden:
+    runs-on: macos-26
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - name: Native macOS build + golden
+        run: |
+          set -eux
+          cmake -S modules/warble-dsp/cpp -B build/mac -DCMAKE_BUILD_TYPE=Release
+          cmake --build build/mac -j 3
+          mkdir -p out
+          set +e
+          build/mac/warble-cli golden modules/warble-dsp/cpp/test/golden.txt 2>&1 | tee out/golden-mac.txt
+          echo "mac exit ${PIPESTATUS[0]}" | tee -a out/golden-mac.txt
+      - name: iOS simulator build + golden inside a booted simulator
+        run: |
+          set -eux
+          cmake -S modules/warble-dsp/cpp -B build/ios-sim -DCMAKE_SYSTEM_NAME=iOS -DCMAKE_OSX_SYSROOT=iphonesimulator \
+            -DCMAKE_OSX_ARCHITECTURES=arm64 -DCMAKE_OSX_DEPLOYMENT_TARGET=16.4 -DCMAKE_BUILD_TYPE=Release
+          cmake --build build/ios-sim -j 3
+          UDID=$(xcrun simctl list devices available -j | python3 -c "import json,sys;d=json.load(sys.stdin)['devices'];print(next(x['udid'] for k,v in d.items() if 'iOS' in k for x in v if x['name'].startswith('iPhone')))")
+          xcrun simctl boot "$UDID" || true
+          xcrun simctl bootstatus "$UDID" -b
+          set +e
+          xcrun simctl spawn "$UDID" "$PWD/build/ios-sim/warble-cli" golden "$PWD/modules/warble-dsp/cpp/test/golden.txt" 2>&1 | tee out/golden-ios-sim.txt
+          echo "ios-sim exit ${PIPESTATUS[0]}" | tee -a out/golden-ios-sim.txt
+      - name: Verdict
+        run: |
+          tail -3 out/golden-mac.txt out/golden-ios-sim.txt
+          grep -q "mac exit 0" out/golden-mac.txt && grep -q "ios-sim exit 0" out/golden-ios-sim.txt
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: dsp-golden
+          path: out/
+          retention-days: 7
