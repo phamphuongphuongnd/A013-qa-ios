@@ -8,6 +8,12 @@ import { rawRows, rawRun } from '../raw';
 import type { AppDb } from '../types';
 
 export const COUNTER_KEY = 'recording.counter';
+/**
+ * Files of clips whose rows were just deleted, written in the rows' transaction and removed once the files are gone
+ * (B-302): a kill in between leaves files no row points at — with no row left at all the start sweep can't tell them
+ * from a database that failed to open, this record can.
+ */
+export const DELETING_FILES_KEY = 'delete.files';
 export const LEFT_STUDIO_KEY = 'render.leftStudioAt';
 export const draftKey = (originalId: number) => `draft.${originalId}`;
 

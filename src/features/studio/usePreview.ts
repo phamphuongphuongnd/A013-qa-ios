@@ -15,7 +15,16 @@ import { outputToSourceMs, previewKey, previewSettings } from './settings';
 /** The part of the dsp facade the Studio uses (tests and the dev demo swap it). */
 export type PreviewEngine = Pick<
   typeof dsp,
-  'startPreview' | 'pausePreview' | 'resumePreview' | 'seekPreview' | 'stopPreview' | 'onPreviewProgress' | 'onPreviewEnd' | 'onPreviewError' | 'peaks'
+  | 'startPreview'
+  | 'pausePreview'
+  | 'resumePreview'
+  | 'seekPreview'
+  | 'stopPreview'
+  | 'onPreviewProgress'
+  | 'onPreviewEnd'
+  | 'onPreviewError'
+  | 'onPreviewInterrupted'
+  | 'peaks'
 >;
 
 export type PreviewKey = EffectId | 'original';
@@ -53,6 +62,8 @@ export function usePreview(engine: PreviewEngine, file: RelPath | null, sourceMs
       ),
       engine.onPreviewEnd(() => setState((s) => ({ ...s, status: 'idle', positionMs: 0, key: null }))),
       engine.onPreviewError(() => fail(live.current.key)),
+      // Paused by the player (headphones / Bluetooth gone — B-700): the button shows Play, Play resumes from there.
+      engine.onPreviewInterrupted(() => setState((s) => (s.status === 'playing' || s.status === 'loading' ? { ...s, status: 'paused' } : s))),
     ];
     return () => offs.forEach((off) => off());
   }, [engine, fail]);
@@ -67,7 +78,7 @@ export function usePreview(engine: PreviewEngine, file: RelPath | null, sourceMs
       engine.startPreview(file, previewSettings(settings), fromSourceMs).then(
         (h) => {
           if (me !== token.current) return;
-          setState((s) => ({ ...s, status: 'playing', durationMs: h.durationMs }));
+          setState((s) => ({ ...s, status: s.status === 'paused' ? 'paused' : 'playing', durationMs: h.durationMs }));
         },
         (e: unknown) => {
           if (me !== token.current) return;

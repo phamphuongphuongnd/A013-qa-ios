@@ -62,6 +62,7 @@ export function demoEngine(base: PreviewEngine, kind: DemoKind, sourceMs: number
     onPreviewProgress: (cb) => sub(progress, cb),
     onPreviewEnd: (cb) => sub(ends, cb),
     onPreviewError: (cb) => sub(errors, cb),
+    onPreviewInterrupted: () => () => {},
     peaks: async (source: RelPath, buckets: number) => (kind === 'silent' ? Array.from({ length: buckets }, () => 0.004) : base.peaks(source, buckets)),
   };
 }

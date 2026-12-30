@@ -23,11 +23,12 @@ class WarbleDspModule : Module() {
   private val cacheDir get() = File(context.cacheDir, "warble-dsp")
 
   private val player: PreviewPlayer by lazy {
-    PreviewPlayer(cacheDir, object : PreviewPlayer.Events {
+    PreviewPlayer(cacheDir, context = context, events = object : PreviewPlayer.Events {
       override fun progress(positionMs: Double, renderedMs: Double, durationMs: Double) =
         sendEvent("onPreviewProgress", mapOf("positionMs" to positionMs, "renderedMs" to renderedMs, "durationMs" to durationMs))
       override fun ended() = sendEvent("onPreviewEnd", mapOf<String, Any>())
       override fun error(code: String) = sendEvent("onPreviewError", mapOf("code" to code))
+      override fun interrupted() = sendEvent("onPreviewInterrupted", mapOf<String, Any>())
     })
   }
 
@@ -38,7 +39,7 @@ class WarbleDspModule : Module() {
 
   override fun definition() = ModuleDefinition {
     Name("WarbleDsp")
-    Events("onPreviewProgress", "onPreviewEnd", "onPreviewError", "onRenderProgress")
+    Events("onPreviewProgress", "onPreviewEnd", "onPreviewError", "onPreviewInterrupted", "onRenderProgress")
 
     OnCreate {
       // Left-over preview buffers of a killed process (product.md §3.5: the render cache is temporary).

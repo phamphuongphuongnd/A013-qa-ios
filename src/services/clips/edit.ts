@@ -2,7 +2,7 @@
 import type { EffectId, VoiceSettings } from '@/engine/types';
 import type { ClipVideo } from '@/domain/clips';
 import { parseSettings, settingsJson, validName } from '@/domain/voiceSettings';
-import { deleteState, draftKey, getState, setState } from '@/db/repos/appState';
+import { DELETING_FILES_KEY, deleteState, draftKey, getState, setState } from '@/db/repos/appState';
 import { deleteClipRows, expandForDelete, getClip, renameClipRow, setVideoRow } from '@/db/repos/clips';
 import { inTx } from '@/db/repos/common';
 import { toggleFavoriteRow } from '@/db/repos/favorites';
@@ -32,11 +32,17 @@ export function deleteClips(d: Pick<ClipDeps, 'db' | 'files'>, ids: readonly num
         tx,
         gone.map((id) => draftKey(id)),
       );
+      setState(tx, DELETING_FILES_KEY, files.filter(Boolean));
     });
   } catch (e) {
     throw asNoSpace(e);
   }
   dropFiles(d, files);
+  try {
+    deleteState(d.db, [DELETING_FILES_KEY]);
+  } catch {
+    // Next start finishes it (housekeeping.ts).
+  }
   return gone;
 }
 

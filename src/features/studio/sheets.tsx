@@ -10,7 +10,7 @@ import { AMBIENCES, EFFECTS, GROUP_NAMES, effectInfo } from '@/domain/effects';
 import { EFFECT_GROUPS } from '@/engine/types';
 import { t } from '@/i18n';
 import { atLeastScale, useTheme } from '@/theme';
-import { Button, ButtonRow, Sheet, TextField, Txt, useFocusOnOpen, useFormErrors, type SheetHandle, type TextInputRef } from '@/ui';
+import { Button, ButtonRow, FitLine, Sheet, TextField, Txt, useFocusOnOpen, useFormErrors, type SheetHandle, type TextInputRef } from '@/ui';
 import { AmbienceIcon, EffectTile, LabeledSlider, VoiceChip, VoiceIcon } from '@/ui/wb';
 
 import { NAME_MAX, SLIDER_KEYS, SLIDERS, voice1, voice2, type SliderKey } from './settings';
@@ -71,9 +71,9 @@ export function AdjustSheet({
             ) : (
               <View style={styles.title}>
                 <VoiceIcon id={first.effect} size={32} />
-                <Txt variant="title" accessibilityRole="header" style={styles.flex}>
+                <FitLine variant="title" accessibilityRole="header" style={styles.flex} testID="adjust-title">
                   {effectInfo(first.effect).name}
-                </Txt>
+                </FitLine>
               </View>
             )}
             <Button label={t('studio:adjust.reset')} variant="text" onPress={() => onReset(index)} testID="adjust-reset" />

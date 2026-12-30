@@ -1,9 +1,16 @@
 package com.mandaglobalvn.warblebox.dsp
 
+import android.content.BroadcastReceiver
+import android.content.Context
+import android.content.Intent
+import android.content.IntentFilter
 import android.media.AudioAttributes
 import android.media.AudioFormat
+import android.media.AudioManager
 import android.media.AudioTrack
 import android.os.Build
+import android.os.Handler
+import android.os.Looper
 import android.os.Process
 import android.util.Log
 import java.io.File
@@ -14,17 +21,55 @@ class DspException(val code: String, message: String) : Exception(message)
 /**
  * Studio preview (product.md §3.4): the native player renders in chunks on its own thread, this plays what is ready through
  * an AudioTrack (streaming, non-blocking writes) from a playback thread. One preview at a time; start() replaces it.
- * Not tied to Expo, so the instrumented test drives it directly.
+ * Not tied to Expo, so the instrumented test drives it directly. Given a [context], headphones / Bluetooth audio going away
+ * (ACTION_AUDIO_BECOMING_NOISY) pauses the preview and reports [Events.interrupted]; resume() goes on from there (B-700).
  */
-class PreviewPlayer(private val cacheDir: File, private val events: Events) {
+class PreviewPlayer(private val cacheDir: File, private val events: Events, private val context: Context? = null) {
   interface Events {
     fun progress(positionMs: Double, renderedMs: Double, durationMs: Double)
     fun ended()
     fun error(code: String)
+    /** Paused by the player itself (headphones unplugged / Bluetooth gone). */
+    fun interrupted() {}
   }
 
   private var session: Session? = null
   private var counter = 0
+  private var noisyRegistered = false
+
+  private val noisyReceiver = object : BroadcastReceiver() {
+    override fun onReceive(c: Context, i: Intent) {
+      if (i.action == AudioManager.ACTION_AUDIO_BECOMING_NOISY) interrupt()
+    }
+  }
+
+  @Synchronized private fun interrupt() {
+    val s = session ?: return
+    if (s.paused) return
+    s.pause()
+    unwatchNoisy()
+    events.interrupted()
+  }
+
+  private fun watchNoisy() {
+    val c = context ?: return
+    if (noisyRegistered) return
+    runCatching {
+      val f = IntentFilter(AudioManager.ACTION_AUDIO_BECOMING_NOISY)
+      val main = Handler(Looper.getMainLooper())
+      // A system broadcast still reaches a not-exported receiver (Android 13+ wants the flag said), as in warble-audio-io.
+      if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) c.registerReceiver(noisyReceiver, f, null, main, Context.RECEIVER_NOT_EXPORTED)
+      else c.registerReceiver(noisyReceiver, f, null, main)
+      noisyRegistered = true
+    }
+  }
+
+  private fun unwatchNoisy() {
+    val c = context ?: return
+    if (!noisyRegistered) return
+    noisyRegistered = false
+    runCatching { c.unregisterReceiver(noisyReceiver) }
+  }
 
   /** Milliseconds from start() to the first samples handed to the AudioTrack, last preview (−1 before). */
   @Volatile var lastFirstAudioMs = -1.0
@@ -51,11 +96,12 @@ class PreviewPlayer(private val cacheDir: File, private val events: Events) {
     lastFirstChunkMs = -1.0
     session = s
     s.begin()
+    watchNoisy()
     return DspLogic.framesToMs(s.total, s.rate)
   }
 
-  @Synchronized fun pause() { session?.pause() }
-  @Synchronized fun resume() { session?.resume() }
+  @Synchronized fun pause() { session?.pause(); unwatchNoisy() }
+  @Synchronized fun resume() { session?.let { it.resume(); watchNoisy() } }
   @Synchronized fun seek(ms: Double) { session?.let { it.seekTo.set(DspLogic.msToFrames(ms, it.rate).coerceAtMost(it.total)) } }
   @Synchronized fun stop() = stopLocked()
   @Synchronized fun isActive() = session != null
@@ -65,6 +111,7 @@ class PreviewPlayer(private val cacheDir: File, private val events: Events) {
    * on a background thread so the next preview's first sound does not wait for them (seen on a loaded emulator: +0.5–1 s).
    */
   private fun stopLocked() {
+    unwatchNoisy()
     val old = session ?: return
     session = null
     old.silence()

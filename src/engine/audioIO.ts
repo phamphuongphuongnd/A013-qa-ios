@@ -210,7 +210,10 @@ export function onPlayEnd(cb: () => void): Unsubscribe {
   const s = AudioIo.addListener('playEnd', () => cb());
   return () => s.remove();
 }
-/** N2 addition: the player paused itself (a call / another app took the sound). Show the play button again. */
+/**
+ * N2 addition: the player paused itself (a call / another app took the sound, or headphones / Bluetooth went away — B-700).
+ * The last playProgress before it holds where it stopped. Show the play button again; play(file, thatMs) goes on.
+ */
 export function onPlayInterrupted(cb: () => void): Unsubscribe {
   const s = AudioIo.addListener('playInterrupted', () => cb());
   return () => s.remove();

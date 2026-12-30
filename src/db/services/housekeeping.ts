@@ -1,10 +1,11 @@
 /**
  * App-start clean-up, storage numbers ("Using 184 MB") and Delete all data.
  */
+import { DELETING_FILES_KEY, deleteState, getState } from '@/db/repos/appState';
 import { clipFilePaths } from '@/db/repos/clips';
 
 import { isInFlight } from './inFlight';
-import { CACHE_DIR, INCOMING_DIR, USER_ROOTS } from './paths';
+import { CACHE_DIR, INCOMING_DIR, USER_ROOTS, assertAppPath } from './paths';
 import type { AppDeps, FileStore } from './ports';
 
 /**
@@ -21,6 +22,27 @@ export function usedFilePaths(db: AppDeps['db']): Set<string> {
  */
 export function cleanUpOnStart(deps: Pick<AppDeps, 'db' | 'files'>, used: Set<string> = usedFilePaths(deps.db)): { orphans: number } {
   let orphans = 0;
+  // B-302: a clip delete killed between its rows and its files (src/services/clips/edit.ts) — even the last clip.
+  try {
+    const left = getState<unknown>(deps.db, DELETING_FILES_KEY);
+    if (Array.isArray(left)) {
+      for (const p of left) {
+        if (typeof p !== 'string' || used.has(p)) continue;
+        try {
+          assertAppPath(p);
+        } catch {
+          continue; // never outside the user's folders
+        }
+        if (deps.files.exists(p)) {
+          deps.files.deleteFile(p);
+          orphans++;
+        }
+      }
+    }
+    if (left != null) deleteState(deps.db, [DELETING_FILES_KEY]);
+  } catch {
+    // Next start.
+  }
   // A copy from the cache cut off by a crash (adoptFile.ts): nothing points at it.
   try {
     for (const p of deps.files.list(INCOMING_DIR)) if (!isInFlight(p)) deps.files.deleteFile(p);

@@ -32,7 +32,7 @@ export const eng = {
   progress: null as null | ((f: number) => void),
   finishImport: null as null | (() => void),
   failImport: null as null | ((code: string) => void),
-  on: { level: [] as Fn<[number]>[], elapsed: [] as Fn<[number]>[], interrupted: [] as Fn<[InterruptReason]>[], autoStop: [] as Fn<[RecordingResult]>[], playEnd: [] as Fn[] },
+  on: { level: [] as Fn<[number]>[], elapsed: [] as Fn<[number]>[], interrupted: [] as Fn<[InterruptReason]>[], autoStop: [] as Fn<[RecordingResult]>[], playEnd: [] as Fn[], playProgress: [] as Fn<[number]>[], playInterrupted: [] as Fn[] },
   reset() {
     Object.assign(eng, {
       perm: 'undetermined',
@@ -51,7 +51,7 @@ export const eng = {
       progress: null,
       finishImport: null,
       failImport: null,
-      on: { level: [], elapsed: [], interrupted: [], autoStop: [], playEnd: [] },
+      on: { level: [], elapsed: [], interrupted: [], autoStop: [], playEnd: [], playProgress: [], playInterrupted: [] },
     });
   },
 };
@@ -103,9 +103,11 @@ export function audioIO() {
       });
     },
     cancelImport: () => call('cancelImport'),
-    play: async (file: string) => (call(`play ${file}`), { durationMs: 8000 }),
+    play: async (file: string, fromMs = 0) => (call(fromMs ? `play ${file} ${fromMs}` : `play ${file}`), { durationMs: 8000 }),
     stop: () => call('stopPlay'),
     onPlayEnd: (cb: Fn) => sub(eng.on.playEnd, cb),
+    onPlayProgress: (cb: Fn<[number]>) => sub(eng.on.playProgress, cb),
+    onPlayInterrupted: (cb: Fn) => sub(eng.on.playInterrupted, cb),
     freeBytes: async () => eng.free,
   };
 }

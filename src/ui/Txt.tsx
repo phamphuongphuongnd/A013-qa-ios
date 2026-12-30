@@ -18,3 +18,14 @@ export function Txt({ variant = 'body', color = 'ink', align, style, maxFontSize
   const lineHeight = own.fontSize && own.lineHeight ? roomyLineHeight(own.fontSize, own.lineHeight, fontScale, maxFontSizeMultiplier ?? MAX_FONT_SCALE) : own.lineHeight;
   return <Text {...rest} maxFontSizeMultiplier={maxFontSizeMultiplier} style={[own, { lineHeight }]} />;
 }
+
+/** The smallest a FitLine shrinks to (of its own size). */
+export const FIT_LINE_MIN_SCALE = 0.5;
+
+/**
+ * A short title on ONE line that shrinks to fit instead of breaking inside a word (B-501 "Chipmun/k", B-504
+ * "1 se/lect/ed" at 320 dp + text 200 %).
+ */
+export function FitLine(props: TxtProps) {
+  return <Txt {...props} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={FIT_LINE_MIN_SCALE} />;
+}

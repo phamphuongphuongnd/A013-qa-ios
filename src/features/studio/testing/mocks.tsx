@@ -83,6 +83,7 @@ export function dspMock() {
   const progress = new Set<(p: { positionMs: number; renderedMs: number; durationMs: number }) => void>();
   const ends = new Set<() => void>();
   const errors = new Set<(code: string) => void>();
+  const interrupts = new Set<() => void>();
   const sub = <T,>(s: Set<T>, cb: T) => (s.add(cb), () => void s.delete(cb));
   const api = {
     __esModule: true,
@@ -99,10 +100,12 @@ export function dspMock() {
     onPreviewProgress: (cb: Parameters<typeof progress.add>[0]) => sub(progress, cb),
     onPreviewEnd: (cb: () => void) => sub(ends, cb),
     onPreviewError: (cb: (code: string) => void) => sub(errors, cb),
+    onPreviewInterrupted: (cb: () => void) => sub(interrupts, cb),
     peaks: jest.fn(async (_s: string, n: number): Promise<number[]> => api.peaksValue ?? Array.from({ length: n }, (_, i) => 0.3 + 0.4 * Math.abs(Math.sin(i)))),
     emitProgress: (p: { positionMs: number; renderedMs: number; durationMs: number }) => progress.forEach((cb) => cb(p)),
     emitEnd: () => ends.forEach((cb) => cb()),
     emitError: (code = 'io') => errors.forEach((cb) => cb(code)),
+    emitInterrupted: () => interrupts.forEach((cb) => cb()),
     reset(): void {
       calls.length = 0;
       api.peaksValue = null;

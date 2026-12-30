@@ -43,6 +43,8 @@ export const APP_LICENSES: readonly License[] = [
   { name: 'Drizzle ORM', license: 'Apache-2.0', packages: ['drizzle-orm'] },
   { name: 'i18next', license: 'MIT', copyright: 'Copyright (c) 2011-present i18next', packages: ['i18next', 'react-i18next'] },
   { name: 'Gabarito, Figtree (fonts)', license: 'OFL-1.1', packages: ['@expo-google-fonts/gabarito', '@expo-google-fonts/figtree'] },
+  // B-500: the interface icons are Lucide's paths, generated into src/ui/wb/lucide.gen.ts (no package).
+  { name: 'Lucide (icons)', license: 'ISC', copyright: 'Copyright (c) for portions of Lucide are held by Cole Bemis 2013-2022 as part of Feather (MIT). All other copyright (c) for Lucide are held by Lucide Contributors 2022.' },
 ];
 
 /** Packages covered by APP_LICENSES. */
@@ -54,8 +56,9 @@ The above copyright notice and this permission notice shall be included in all c
 
 THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.`;
 
-/** Short notices of the other licenses (full texts: apache.org/licenses/LICENSE-2.0, openfontlicense.org). */
+/** Short notices of the other licenses (ISC in full; full texts of the rest: apache.org/licenses/LICENSE-2.0, openfontlicense.org). */
 export const OTHER_TEXT: Record<string, string> = {
   'Apache-2.0': 'Licensed under the Apache License, Version 2.0. You may obtain a copy of the License at https://www.apache.org/licenses/LICENSE-2.0. Distributed on an "AS IS" BASIS, WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND.',
+  ISC: 'Permission to use, copy, modify, and/or distribute this software for any purpose with or without fee is hereby granted, provided that the above copyright notice and this permission notice appear in all copies.\n\nTHE SOFTWARE IS PROVIDED "AS IS" AND THE AUTHOR DISCLAIMS ALL WARRANTIES WITH REGARD TO THIS SOFTWARE INCLUDING ALL IMPLIED WARRANTIES OF MERCHANTABILITY AND FITNESS. IN NO EVENT SHALL THE AUTHOR BE LIABLE FOR ANY SPECIAL, DIRECT, INDIRECT, OR CONSEQUENTIAL DAMAGES OR ANY DAMAGES WHATSOEVER RESULTING FROM LOSS OF USE, DATA OR PROFITS, WHETHER IN AN ACTION OF CONTRACT, NEGLIGENCE OR OTHER TORTIOUS ACTION, ARISING OUT OF OR IN CONNECTION WITH THE USE OR PERFORMANCE OF THIS SOFTWARE.',
   'OFL-1.1': 'These fonts are licensed under the SIL Open Font License, Version 1.1 (https://openfontlicense.org). Their code packages are MIT licensed.',
 };

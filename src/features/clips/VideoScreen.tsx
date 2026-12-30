@@ -28,7 +28,10 @@ import { PALETTE_COLORS, StyleIcon, VideoArt } from './VideoArt';
 
 type Phase = 'pick' | 'work' | 'done' | 'error';
 
-/** Room a video needs before it starts: ≈ length × bit rate + 20 MB (product.md §3.5). H.264 720p ≈ 2.4 Mbit/s + AAC. */
+/**
+ * Room a video needs before it starts: ≈ length × bit rate + 20 MB (product.md §3.5). 2.56 Mbit/s is an upper bound:
+ * the engine targets 1.5 Mbit/s H.264 + 128 kbit/s AAC and checks again itself (Space.kt).
+ */
 export function videoBytesNeeded(durationMs: number): number {
   return Math.ceil((durationMs / 1000) * 320_000) + 20 * 1024 * 1024;
 }

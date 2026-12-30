@@ -70,11 +70,14 @@ final class NativeSettings {
 
 /// Studio preview (product.md §3.4): the native player renders in chunks on its own thread; an AVAudioSourceNode pulls what
 /// is ready (silence while the next chunk is still rendering). One preview at a time; start() replaces it.
+/// Headphones / Bluetooth going away (route change oldDeviceUnavailable) pauses it and reports `interrupted`; resume()
+/// goes on from there (B-700, same as Android).
 final class PreviewPlayer: @unchecked Sendable {
   struct Events {
     var progress: (_ positionMs: Double, _ renderedMs: Double, _ durationMs: Double) -> Void
     var ended: () -> Void
     var error: (_ code: String) -> Void
+    var interrupted: () -> Void = {}
   }
 
   private let cacheDir: URL
@@ -85,9 +88,30 @@ final class PreviewPlayer: @unchecked Sendable {
   private(set) var lastFirstAudioMs = Locked<Double>(-1)
   private(set) var lastFirstChunkMs: Double = -1
 
+  private var routeObserver: NSObjectProtocol?
+
   init(cacheDir: URL, events: Events) {
     self.cacheDir = cacheDir
     self.events = events
+    // Main queue: start() runs off the main thread and the sync Functions on the JS thread, so queue.sync cannot wait on us.
+    routeObserver = NotificationCenter.default.addObserver(
+      forName: AVAudioSession.routeChangeNotification, object: nil, queue: .main
+    ) { [weak self] n in
+      guard let raw = n.userInfo?[AVAudioSessionRouteChangeReasonKey] as? UInt,
+            AVAudioSession.RouteChangeReason(rawValue: raw) == .oldDeviceUnavailable else { return }
+      self?.interrupt()
+    }
+  }
+
+  deinit { if let o = routeObserver { NotificationCenter.default.removeObserver(o) } }
+
+  private func interrupt() {
+    let paused: Bool = queue.sync {
+      guard let s = session, !s.isPaused else { return false }
+      s.pause()
+      return true
+    }
+    if paused { events.interrupted() }
   }
 
   /// Returns the output length in ms.
@@ -145,6 +169,7 @@ final class PreviewPlayer: @unchecked Sendable {
     // played = base + delivered; reset on seek
     private let state = Locked<(base: Int64, delivered: Int64, ended: Bool, failed: Int32)>((0, 0, false, 0))
     private var paused = false
+    var isPaused: Bool { paused }
     private var endReported = false
     private let scratch = UnsafeMutablePointer<Int16>.allocate(capacity: 4096)
 

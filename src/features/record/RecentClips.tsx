@@ -1,14 +1,15 @@
 /**
  * S-03 "Recent": the 3 newest clips (voice icon · name · length · small ▶), "See all" → My clips; with no clip yet the
- * "Try saying…" bubble instead. A row opens S-07; ▶ plays it here (one at a time, stops when the screen goes).
+ * "Try saying…" bubble instead. A row opens S-07; ▶ plays it here (one at a time, stops when the screen goes; pauses when
+ * the app goes to the background — B-600).
  * Own row, not the kit's ClipRow: Recent has the voice icon on the left and ▶ on the right (mockup S-03), My clips the reverse.
  */
 import { router, useIsFocused } from 'expo-router';
-import { useEffect, useState } from 'react';
-import { Pressable, StyleSheet, View } from 'react-native';
+import { useCallback, useEffect, useRef, useState } from 'react';
+import { AppState, Pressable, StyleSheet, View } from 'react-native';
 import Svg, { Path } from 'react-native-svg';
 
-import { onPlayEnd, play, stop } from '@/engine/audioIO';
+import { onPlayEnd, onPlayInterrupted, onPlayProgress, play, stop } from '@/engine/audioIO';
 import { useRecentClips, type Clip } from '@/data/clips';
 import { t } from '@/i18n';
 import { once, push } from '@/navigation/push';
@@ -24,8 +25,31 @@ export function Recent() {
   const l = useLook();
   const focused = useIsFocused();
   const [playing, setPlaying] = useState<number | null>(null);
+  const playingRef = useRef<number | null>(null);
+  /** Where the engine paused itself (headphones / Bluetooth gone — B-700): ▶ on that clip goes on from there. */
+  const resumeAt = useRef<{ id: number; ms: number } | null>(null);
+  const lastMs = useRef(0);
+  const show = useCallback((id: number | null) => {
+    playingRef.current = id;
+    setPlaying(id);
+  }, []);
 
-  useEffect(() => onPlayEnd(() => setPlaying(null)), []);
+  useEffect(() => {
+    const offs = [
+      onPlayEnd(() => {
+        resumeAt.current = null;
+        show(null);
+      }),
+      onPlayProgress((ms) => void (lastMs.current = ms)),
+      onPlayInterrupted(() => {
+        const id = playingRef.current;
+        if (id === null) return;
+        resumeAt.current = { id, ms: lastMs.current };
+        show(null);
+      }),
+    ];
+    return () => offs.forEach((off) => off());
+  }, [show]);
   // Leaving the screen (Studio, Recording, another tab) stops the sound; the row shows ▶ again (derived, no state write).
   const [wasFocused, setWasFocused] = useState(focused);
   if (wasFocused !== focused) {
@@ -33,18 +57,39 @@ export function Recent() {
     if (!focused && playing !== null) setPlaying(null);
   }
   useEffect(() => {
-    if (!focused) stop();
+    if (focused) return;
+    stop();
+    playingRef.current = null;
+    resumeAt.current = null;
   }, [focused]);
   useEffect(() => () => stop(), []);
+  // App to the background → pause (product brief "Ra nền → dừng phát", TC-234 / TC-323, B-600): the sound stops, ▶ on
+  // that clip goes on from where it was, like a pause by the engine (B-700).
+  useEffect(() => {
+    const sub = AppState.addEventListener('change', (next) => {
+      const id = playingRef.current;
+      if (next !== 'background' || id === null) return;
+      stop();
+      resumeAt.current = { id, ms: lastMs.current };
+      show(null);
+    });
+    return () => sub.remove();
+  }, [show]);
 
   const toggle = (c: Clip) => {
     if (playing === c.id) {
       stop();
-      setPlaying(null);
+      resumeAt.current = null;
+      show(null);
       return;
     }
-    setPlaying(c.id);
-    play(c.file).catch(() => setPlaying((p) => (p === c.id ? null : p)));
+    const from = resumeAt.current?.id === c.id ? resumeAt.current.ms : 0;
+    resumeAt.current = null;
+    lastMs.current = from;
+    show(c.id);
+    play(c.file, from).catch(() => {
+      if (playingRef.current === c.id) show(null);
+    });
   };
 
   if (clips.length === 0) return <TrySaying l={l} />;

@@ -1,5 +1,5 @@
 /** The UI kit. One line per component: README.md. Everything on screen: `/dev/ui` (development builds). */
-export { Txt, type TxtProps } from './Txt';
+export { FIT_LINE_MIN_SCALE, FitLine, Txt, type TxtProps } from './Txt';
 export { IconText } from './IconText';
 export { ICON_NAMES, Icon, type IconName } from './icons/Icon';
 export { Button, ButtonRow, FocusOutline, IconButton, LinkText, type ButtonProps, type ButtonVariant, type TextTone } from './Button';

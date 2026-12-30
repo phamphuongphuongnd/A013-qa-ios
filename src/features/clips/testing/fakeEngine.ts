@@ -19,6 +19,7 @@ export const engine = {
   calls: [] as string[],
   progress: null as null | ((pos: number, dur: number) => void),
   end: null as null | (() => void),
+  interrupted: null as null | (() => void),
   videoProgress: null as null | ((f: number) => void),
   videoPaused: null as null | ((paused: boolean) => void),
   video: null as null | Deferred<{ bytes: number; durationMs: number }>,
@@ -30,7 +31,7 @@ export const engine = {
   /** false = Android 9 and older (no MediaStore write without a permission). */
   canSaveSound: true,
   reset() {
-    Object.assign(engine, { calls: [], progress: null, end: null, videoProgress: null, videoPaused: null, video: null, videoOpts: null, free: 8 * 1024 ** 3, saveFails: false, playFails: false, saveToFiles: true, canSaveSound: true });
+    Object.assign(engine, { calls: [], progress: null, end: null, interrupted: null, videoProgress: null, videoPaused: null, video: null, videoOpts: null, free: 8 * 1024 ** 3, saveFails: false, playFails: false, saveToFiles: true, canSaveSound: true });
   },
   finishVideo() {
     engine.video?.resolve({ bytes: 1_000_000, durationMs: 8000 });
@@ -53,6 +54,7 @@ export function audioIO() {
     seek: (ms: number) => log(`seek ${ms}`),
     onPlayProgress: (cb: (p: number, d: number) => void) => ((engine.progress = cb), () => {}),
     onPlayEnd: (cb: () => void) => ((engine.end = cb), () => {}),
+    onPlayInterrupted: (cb: () => void) => ((engine.interrupted = cb), () => {}),
     encodeM4a: async (wav: string, out: string) => (log(`encode ${wav} ${out}`), { bytes: 1 }),
     saveAsSound: async (m4a: string, kind: string, title: string) => {
       log(`sound ${m4a} ${kind} ${title}`);

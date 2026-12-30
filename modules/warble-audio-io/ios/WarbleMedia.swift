@@ -148,25 +148,41 @@ enum WarbleEncoder {
   }
 }
 
-/** Library player (AVAudioPlayer): progress ~10/s, end, interrupted (call / other app). Main thread. */
+/**
+ * Library player (AVAudioPlayer): progress ~10/s, end, interrupted (call / other app, or headphones / Bluetooth going away:
+ * route change oldDeviceUnavailable, B-700 — the position is sent once more first). Main thread.
+ */
 final class WarblePlayer: NSObject, AVAudioPlayerDelegate {
   var onProgress: ((Double, Double) -> Void)?
   var onEnd: (() -> Void)?
   var onInterrupted: (() -> Void)?
   private var player: AVAudioPlayer?
   private var timer: Timer?
-  private var observer: NSObjectProtocol?
+  private var observers: [NSObjectProtocol] = []
 
   override init() {
     super.init()
-    observer = NotificationCenter.default.addObserver(forName: AVAudioSession.interruptionNotification, object: nil, queue: .main) { [weak self] n in
-      guard let self, let raw = n.userInfo?[AVAudioSessionInterruptionTypeKey] as? UInt,
-            AVAudioSession.InterruptionType(rawValue: raw) == .began, self.player?.isPlaying == true else { return }
-      self.player?.pause(); self.stopTimer(); self.onInterrupted?()
-    }
+    let nc = NotificationCenter.default
+    observers.append(nc.addObserver(forName: AVAudioSession.interruptionNotification, object: nil, queue: .main) { [weak self] n in
+      guard let raw = n.userInfo?[AVAudioSessionInterruptionTypeKey] as? UInt,
+            AVAudioSession.InterruptionType(rawValue: raw) == .began else { return }
+      self?.interrupt()
+    })
+    observers.append(nc.addObserver(forName: AVAudioSession.routeChangeNotification, object: nil, queue: .main) { [weak self] n in
+      guard let raw = n.userInfo?[AVAudioSessionRouteChangeReasonKey] as? UInt,
+            AVAudioSession.RouteChangeReason(rawValue: raw) == .oldDeviceUnavailable else { return }
+      self?.interrupt()
+    })
   }
 
-  deinit { if let o = observer { NotificationCenter.default.removeObserver(o) } }
+  deinit { observers.forEach { NotificationCenter.default.removeObserver($0) } }
+
+  private func interrupt() {
+    guard let p = player, p.isPlaying else { return }
+    p.pause(); stopTimer()
+    onProgress?((p.currentTime * 1000).rounded(), (p.duration * 1000).rounded())
+    onInterrupted?()
+  }
 
   func play(_ url: URL, fromMs: Double) throws -> Double {
     stop()

@@ -16,13 +16,19 @@
  * short moment before the rows' transaction commits: killed there, nothing has been deleted and everything still shows.
  * After it, `deletePending` alone is enough.
  */
-import { deleteAllRows } from '@/db/repos/data';
+import { deleteAllRows, type TableName } from '@/db/repos/data';
 import { getSetting, resetSettings, updateSettings, type DeletePending } from '@/db/repos/settings';
 
 import { APP_ROOTS, DELETE_ALL_MARK, TEMP_DIRS, assertAppPath } from './paths';
 import type { AppDeps, FileStore } from './ports';
 
 type Deps = Pick<AppDeps, 'db' | 'files'>;
+
+/**
+ * Warblebox's "Delete all clips" (product.md §3.9) removes recordings, voices, videos (+ favorites, drafts, the name
+ * counter, the render cache); the user's settings (theme, onboarding done) stay — B-302 checked against product.md.
+ */
+const KEPT: readonly TableName[] = ['settings'];
 
 /**
  * 'nothing' = no delete under way · 'done' = completed now · 'files_left' = some file could not be deleted (the next start
@@ -81,7 +87,7 @@ function wipe({ db, files }: Deps, token: string): void {
   for (const dir of TEMP_DIRS) files.deleteDir(dir);
   const pending: DeletePending = { token, files: APP_ROOTS.flatMap((root) => files.list(root)) };
   try {
-    deleteAllRows(db, (tx) => updateSettings(tx, { deletePending: pending }));
+    deleteAllRows(db, (tx) => updateSettings(tx, { deletePending: pending }), KEPT);
   } catch (e) {
     dropMark(files);
     throw e;
@@ -117,7 +123,7 @@ function finishFiles({ db, files }: Deps, pending: DeletePending): DeleteAllStat
   }
 }
 
-/** S-24 "Delete everything": every row (settings too → Onboarding next), every file of the app. */
+/** S-12 "Delete all clips": every row but the settings (KEPT), every file of the app. */
 export function deleteAllData(deps: Pick<AppDeps, 'db' | 'files' | 'token'>): void {
   wipe(deps, writeMark(deps.files, deps.token()));
 }

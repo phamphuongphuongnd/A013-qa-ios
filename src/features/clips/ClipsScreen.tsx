@@ -6,7 +6,7 @@
 import { FlashList, type FlashListRef } from '@shopify/flash-list';
 import { router, useFocusEffect } from 'expo-router';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { StyleSheet, View } from 'react-native';
+import { StyleSheet, View, useWindowDimensions } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { deleteClips, useClips, useStorageSummary, type Clip, type ClipFilter, type ClipSort } from '@/data/clips';
@@ -14,8 +14,8 @@ import { t } from '@/i18n';
 import { push } from '@/navigation/push';
 import { useTopOnTabPress } from '@/navigation/useTopOnTabPress';
 import { routes } from '@/routes';
-import { useRelayoutEpoch, useTheme } from '@/theme';
-import { Button, Chip, ChipRow, ConfirmDialog, Icon, IconButton, Menu, SearchField, showToast, TabHeader, Txt, useBackStep, type MenuItem } from '@/ui';
+import { isTabletWidth, useRelayoutEpoch, useTheme } from '@/theme';
+import { Button, Chip, ChipRow, ConfirmDialog, FitLine, Icon, IconButton, Menu, SearchField, showToast, TabHeader, Txt, useBackStep, type MenuItem } from '@/ui';
 
 import { afterMenu } from '../settings/afterModal';
 import { deleteTitle, shareClip, studioRoute } from './actions';
@@ -34,6 +34,8 @@ export function ClipsScreen() {
   const { colors, radius } = useTheme();
   const insets = useSafeAreaInsets();
   const relayout = useRelayoutEpoch();
+  const { width, height } = useWindowDimensions();
+  const columns = libraryColumns(width, height);
   const [search, setSearch] = useState('');
   const [filter, setFilter] = useState<ClipFilter>('all');
   const [sort, setSort] = useState<ClipSort>('newest');
@@ -116,9 +118,15 @@ export function ClipsScreen() {
       style={[
         styles.cell,
         { backgroundColor: colors.surface, borderColor: colors.line },
-        index === 0 && { borderTopLeftRadius: radius.card, borderTopRightRadius: radius.card },
-        index === clips.length - 1 ? { borderBottomLeftRadius: radius.card, borderBottomRightRadius: radius.card } : { borderBottomWidth: StyleSheet.hairlineWidth },
+        columns > 1
+          ? // B-502: two columns on a landscape tablet, each row its own card.
+            [styles.gridCell, { borderRadius: radius.card }, index % 2 === 0 ? styles.gridLeft : styles.gridRight]
+          : [
+              index === 0 && { borderTopLeftRadius: radius.card, borderTopRightRadius: radius.card },
+              index === clips.length - 1 ? { borderBottomLeftRadius: radius.card, borderBottomRightRadius: radius.card } : { borderBottomWidth: StyleSheet.hairlineWidth },
+            ],
       ]}
+      testID={`cell-${item.id}`}
     >
       <ClipRow
         clip={item}
@@ -168,7 +176,8 @@ export function ClipsScreen() {
       <FlashList
         ref={list}
         // Text size changed while open: FlashList keeps the heights it measured — start over (starter BB-93).
-        key={relayout}
+        key={`${relayout}-${columns}`}
+        numColumns={columns}
         maintainVisibleContentPosition={{ disabled: true }}
         data={clips}
         renderItem={renderItem}
@@ -188,9 +197,9 @@ export function ClipsScreen() {
       {selecting ? (
         <View style={[styles.selectBar, { paddingTop: insets.top, backgroundColor: colors.bg }]} testID="select-bar">
           <IconButton icon="x" accessibilityLabel={t('clips:s11.close')} onPress={() => setSelected(null)} testID="select-close" />
-          <Txt variant="titleSm" accessibilityRole="header" style={styles.flexText} accessibilityLiveRegion="polite">
+          <FitLine variant="titleSm" accessibilityRole="header" style={styles.flexText} accessibilityLiveRegion="polite" testID="select-title">
             {t('clips:s11.selectedCount', { count: selected.size })}
-          </Txt>
+          </FitLine>
           <Button label={t('clips:s11.selectAll')} variant="text" size="sm" onPress={() => setSelected(new Set(clips.map((c) => c.id)))} testID="select-all" />
           <IconButton icon="trash" accessibilityLabel={t('clips:s11.deleteSelected')} onPress={() => setAsking(all.filter((c) => selected.has(c.id)))} testID="select-delete" />
         </View>
@@ -225,12 +234,21 @@ export function ClipsScreen() {
   );
 }
 
+/**
+ * product.md §5.2: the library is 2 columns on a landscape tablet (its short side tablet-wide too: a phone on its side
+ * stays 1 column), 1 everywhere else.
+ */
+export const libraryColumns = (width: number, height: number) => (width > height && isTabletWidth(height) ? 2 : 1);
+
 const styles = StyleSheet.create({
   flex: { flex: 1 },
   flexText: { flex: 1, minWidth: 0 },
   search: { marginHorizontal: 16, marginTop: 4 },
   chips: { marginTop: 8, marginBottom: 4 },
   cell: { marginHorizontal: 16, overflow: 'hidden' },
+  gridCell: { marginBottom: 8 },
+  gridLeft: { marginRight: 4 },
+  gridRight: { marginLeft: 4 },
   foot: { paddingTop: 16, paddingBottom: 4, paddingHorizontal: 16 },
   center: { flex: 1, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 40, paddingBottom: 40, gap: 6 },
   noMatch: { flex: 1, alignItems: 'center', paddingTop: 88, paddingHorizontal: 40 },

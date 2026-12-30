@@ -13,7 +13,7 @@ import { TABLE_NAMES } from '@/db/repos/data';
 import { clipTotals, getClip, getClipPeaks, listClips, listVoicesOf, recentClips } from '@/db/repos/clips';
 import { listFavorites } from '@/db/repos/favorites';
 import { deleteAllData } from '@/db/services/deleteAll';
-import { CACHE_DIR } from '@/db/services/paths';
+import { storageUse } from '@/db/services/housekeeping';
 import { markTablesChanged, useLive, type LiveTable } from '@/db/useLive';
 import * as audioIO from '@/engine/audioIO';
 import * as dsp from '@/engine/dsp';
@@ -92,13 +92,12 @@ export function useStorageSummary(): { count: number; bytes: number } {
     () => {
       const d = D();
       const t = clipTotals(d.db);
-      let cache = 0;
+      // B-302: what the folders really hold (a file left by a cut-off delete counts until it is gone), not the rows.
       try {
-        cache = d.files.dirSize(CACHE_DIR);
+        return { count: t.count, bytes: storageUse(d.files) };
       } catch {
-        // Unknown: count the clips only.
+        return { count: t.count, bytes: t.bytes };
       }
-      return { count: t.count, bytes: t.bytes + cache };
     },
     [],
     ['clips'],

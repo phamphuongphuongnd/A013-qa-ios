@@ -1,6 +1,9 @@
 package com.mandaglobalvn.warblebox.audioio
 
+import android.content.BroadcastReceiver
 import android.content.Context
+import android.content.Intent
+import android.content.IntentFilter
 import android.media.AudioAttributes
 import android.media.AudioFocusRequest
 import android.media.AudioManager
@@ -12,9 +15,10 @@ import java.io.File
 
 /**
  * Simple player for library rows and saved voices (WAV or M4A). Main thread only. Takes transient audio focus (music
- * pauses while a clip plays); losing it (call, another app) pauses and reports [Events.interrupted]. Progress ~10 per s.
+ * pauses while a clip plays); losing it (call, another app) or headphones / Bluetooth going away (B-700) pauses, sends the
+ * position once more and reports [Events.interrupted]; play(file, fromMs) goes on from there. Progress ~10 per s.
  */
-class FilePlayer(context: Context, private val events: Events) {
+class FilePlayer(private val context: Context, private val events: Events) {
     interface Events {
         fun progress(positionMs: Int, durationMs: Int)
         fun ended()
@@ -25,6 +29,7 @@ class FilePlayer(context: Context, private val events: Events) {
     private val main = Handler(Looper.getMainLooper())
     private var mp: MediaPlayer? = null
     private var focus: AudioFocusRequest? = null
+    private var noisyRegistered = false
     private val attrs = AudioAttributes.Builder().setUsage(AudioAttributes.USAGE_MEDIA).setContentType(AudioAttributes.CONTENT_TYPE_SPEECH).build()
 
     private val ticker = object : Runnable {
@@ -38,13 +43,24 @@ class FilePlayer(context: Context, private val events: Events) {
     }
 
     private val focusListener = AudioManager.OnAudioFocusChangeListener { change ->
-        if (change == AudioManager.AUDIOFOCUS_LOSS || change == AudioManager.AUDIOFOCUS_LOSS_TRANSIENT) {
-            val p = mp
-            if (p != null && runCatching { p.isPlaying }.getOrDefault(false)) {
-                p.pause(); main.removeCallbacks(ticker); abandonFocus()
-                events.interrupted()
-            }
+        if (change == AudioManager.AUDIOFOCUS_LOSS || change == AudioManager.AUDIOFOCUS_LOSS_TRANSIENT) interrupt()
+    }
+
+    /** Headphones / Bluetooth audio going away: sent before the sound switches to the loudspeaker → pause (B-700). */
+    private val noisyReceiver = object : BroadcastReceiver() {
+        override fun onReceive(c: Context, i: Intent) {
+            if (i.action == AudioManager.ACTION_AUDIO_BECOMING_NOISY) interrupt()
         }
+    }
+
+    private fun interrupt() {
+        val p = mp ?: return
+        if (!runCatching { p.isPlaying }.getOrDefault(false)) return
+        p.pause()
+        main.removeCallbacks(ticker)
+        abandonFocus()
+        events.progress(p.currentPosition, p.duration)
+        events.interrupted()
     }
 
     fun play(file: File, fromMs: Int): Int {
@@ -69,6 +85,7 @@ class FilePlayer(context: Context, private val events: Events) {
         val dur = p.duration
         if (fromMs > 0) p.seekTo(fromMs.coerceAtMost(maxOf(dur - 1, 0)))
         requestFocus()
+        watchNoisy()
         p.start()
         main.post(ticker)
         return dur
@@ -84,7 +101,7 @@ class FilePlayer(context: Context, private val events: Events) {
     /** Continues after [pause] (not in the JS contract: play(file, fromMs) restarts; kept for the module). */
     fun resume() {
         val p = mp ?: return
-        requestFocus(); p.start(); main.post(ticker)
+        requestFocus(); watchNoisy(); p.start(); main.post(ticker)
     }
 
     fun stop() {
@@ -100,6 +117,23 @@ class FilePlayer(context: Context, private val events: Events) {
         events.progress(ms.coerceIn(0, p.duration), p.duration)
     }
 
+    private fun watchNoisy() {
+        if (noisyRegistered) return
+        runCatching {
+            val f = IntentFilter(AudioManager.ACTION_AUDIO_BECOMING_NOISY)
+            // A system broadcast still reaches a not-exported receiver (Android 13+ wants the flag said), as in Recorder.
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) context.registerReceiver(noisyReceiver, f, null, main, Context.RECEIVER_NOT_EXPORTED)
+            else context.registerReceiver(noisyReceiver, f, null, main)
+            noisyRegistered = true
+        }
+    }
+
+    private fun unwatchNoisy() {
+        if (!noisyRegistered) return
+        noisyRegistered = false
+        runCatching { context.unregisterReceiver(noisyReceiver) }
+    }
+
     private fun requestFocus() {
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
             val r = AudioFocusRequest.Builder(AudioManager.AUDIOFOCUS_GAIN_TRANSIENT).setAudioAttributes(attrs)
@@ -110,7 +144,9 @@ class FilePlayer(context: Context, private val events: Events) {
         }
     }
 
+    /** Every way out of playing (pause, stop, end, interruption) passes here: the noisy receiver goes with the focus. */
     private fun abandonFocus() {
+        unwatchNoisy()
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) { focus?.let { am.abandonAudioFocusRequest(it) }; focus = null }
         else @Suppress("DEPRECATION") am.abandonAudioFocus(focusListener)
     }

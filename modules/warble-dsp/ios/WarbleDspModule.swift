@@ -24,7 +24,8 @@ public final class WarbleDspModule: Module {
         self?.sendEvent("onPreviewProgress", ["positionMs": pos, "renderedMs": rendered, "durationMs": dur])
       },
       ended: { [weak self] in self?.sendEvent("onPreviewEnd", [:]) },
-      error: { [weak self] code in self?.sendEvent("onPreviewError", ["code": code]) }))
+      error: { [weak self] code in self?.sendEvent("onPreviewError", ["code": code]) },
+      interrupted: { [weak self] in self?.sendEvent("onPreviewInterrupted", [:]) }))
 
   /// RelPath (app document dir, src/db/schema.ts rule) or an absolute path / file:// URI.
   private func path(_ p: String) -> String {
@@ -44,7 +45,7 @@ public final class WarbleDspModule: Module {
 
   public func definition() -> ModuleDefinition {
     Name("WarbleDsp")
-    Events("onPreviewProgress", "onPreviewEnd", "onPreviewError", "onRenderProgress")
+    Events("onPreviewProgress", "onPreviewEnd", "onPreviewError", "onPreviewInterrupted", "onRenderProgress")
 
     OnCreate {
       // Left-over preview buffers of a killed process (product.md §3.5: the render cache is temporary).

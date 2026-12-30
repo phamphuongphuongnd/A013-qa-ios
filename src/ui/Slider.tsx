@@ -72,8 +72,10 @@ function useTrack({ value, min, max, step = 1, onChange, onCommit, accessibility
       accessibilityRole: 'adjustable' as const,
       accessibilityLabel,
       // TalkBack hears a new value from React Native 200 ms after the swipe, ready or not: on a screen that is slow to render (S-06)
-      // it says the one before. An empty `text` turns that off (and is not read), and the value is said below. VoiceOver reads `text`.
-      accessibilityValue: Platform.OS === 'android' ? { min, max, now: Math.round(shown), text: '' } : { min, max, now: shown, text: words(shown) },
+      // it says the one before. Any `text` turns that off, and the value is said below. On Android `text` only (B-503): React
+      // Native reads it as "<label>, <text>" ("Volume, 100%"); `now` would be read raw first ("1. Volume") and an empty text
+      // as ", .". VoiceOver reads `text`.
+      accessibilityValue: Platform.OS === 'android' ? { text: words(shown) } : { min, max, now: shown, text: words(shown) },
       accessibilityActions: [{ name: 'increment' }, { name: 'decrement' }],
       onAccessibilityAction: (e: AccessibilityActionEvent) => {
         const v = Math.min(max, Math.max(min, (asked.current ?? value) + (e.nativeEvent.actionName === 'increment' ? bump : -bump)));

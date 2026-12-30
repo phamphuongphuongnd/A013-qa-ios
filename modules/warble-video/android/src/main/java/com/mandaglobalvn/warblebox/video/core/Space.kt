@@ -5,7 +5,8 @@ object Space {
   /**
    * Target video bit rate. CBR where the encoder has it (flat colours + moving shapes look clean at 1.5 Mbps and the size
    * is predictable: 10:00 ≈ 122 MB); otherwise VBR at VBR_BPS — the A13's VBR ran ~30 % over its 2 Mbps target
-   * (10:00 = 194 MB, 2026-12-29), so the VBR target sits lower.
+   * (10:00 = 194 MB, 2026-12-29), so the VBR target sits lower. Its CBR missed too (1.5 Mbit/s asked, ≈ 2.5 written,
+   * B-601): [BitrateGovernor] corrects the request while encoding so the file lands near VIDEO_BPS on every encoder.
    */
   const val VIDEO_BPS = 1_500_000
   const val VBR_BPS = 1_200_000

@@ -7,7 +7,7 @@ import { router } from 'expo-router';
 import { useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 
-import { useClips, useStorageSummary } from '@/data/clips';
+import { useStorageSummary } from '@/data/clips';
 import { useSettings } from '@/db/app';
 import { THEME_MODES, type ThemeMode } from '@/db/repos/settings';
 import { t } from '@/i18n';
@@ -31,7 +31,6 @@ const MODE: Record<ThemeMode, () => string> = {
 export function SettingsScreen({ askDeleteAll = false }: { askDeleteAll?: boolean }) {
   const s = useSettings();
   const summary = useStorageSummary();
-  const clips = useClips();
   const [asking, setAsking] = useState(askDeleteAll);
 
   const pickTheme = (mode: ThemeMode) => {
@@ -72,7 +71,6 @@ export function SettingsScreen({ askDeleteAll = false }: { askDeleteAll?: boolea
 
       <DeleteAllDialog
         visible={asking}
-        clips={clips}
         onClose={() => setAsking(false)}
         onDeleted={() => {
           setAsking(false);

@@ -60,6 +60,7 @@ interface WarbleDspNative {
   addListener(event: 'onPreviewProgress', cb: (p: PreviewProgress) => void): Subscription;
   addListener(event: 'onPreviewEnd', cb: () => void): Subscription;
   addListener(event: 'onPreviewError', cb: (e: { code: string }) => void): Subscription;
+  addListener(event: 'onPreviewInterrupted', cb: () => void): Subscription;
   addListener(event: 'onRenderProgress', cb: (e: { jobId: number; fraction: number }) => void): Subscription;
 }
 
@@ -155,6 +156,11 @@ export function onPreviewEnd(cb: () => void): Unsubscribe {
 }
 export function onPreviewError(cb: (code: string) => void): Unsubscribe {
   const sub = dsp().addListener('onPreviewError', (e) => cb(e.code));
+  return () => sub.remove();
+}
+/** The preview paused itself (headphones / Bluetooth went away — B-700); resumePreview() goes on from there. */
+export function onPreviewInterrupted(cb: () => void): Unsubscribe {
+  const sub = dsp().addListener('onPreviewInterrupted', () => cb());
   return () => sub.remove();
 }
 

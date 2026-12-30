@@ -35,13 +35,13 @@ export function dumpAll(db: AppDb): DataDump {
 }
 
 /**
- * S-24 "Delete everything": every row of every table (settings too → onboarding again); ids restart. Files: the caller.
- * `after` writes in the same transaction.
+ * S-24 "Delete everything": every row of every table except `keep`; ids restart. Files: the caller. `after` writes in
+ * the same transaction.
  */
-export function deleteAllRows(db: AppDb, after?: (tx: AppDb) => void): void {
+export function deleteAllRows(db: AppDb, after?: (tx: AppDb) => void, keep: readonly TableName[] = []): void {
   db.transaction((tx) => {
     const t = tx as unknown as AppDb;
-    for (const name of [...TABLE_NAMES].reverse()) rawRun(t, `delete from "${getTableName(TABLES[name])}"`);
+    for (const name of [...TABLE_NAMES].reverse()) if (!keep.includes(name)) rawRun(t, `delete from "${getTableName(TABLES[name])}"`);
     // The table exists only once a table with AUTOINCREMENT does (clips): ids start at 1 again.
     if (rawValue(t, "select count(*) from sqlite_master where name = 'sqlite_sequence'")) rawRun(t, 'delete from sqlite_sequence');
     after?.(t);

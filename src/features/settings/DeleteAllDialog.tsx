@@ -7,7 +7,7 @@ import { useRef, useState } from 'react';
 import { Modal, ScrollView, StyleSheet, View, useWindowDimensions } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
-import { deleteClips, type Clip } from '@/data/clips';
+import { deleteAllClips } from '@/data/clips';
 import { t } from '@/i18n';
 import { useTheme } from '@/theme';
 import { Button, DialogLayer, TextField, Txt, useFocusOnOpen, type TextInputRef } from '@/ui';
@@ -18,11 +18,11 @@ import * as player from '../clips/player';
 /** The word must be typed as shown; spaces around it are forgiven. */
 export const deleteWordTyped = (typed: string) => typed.trim() === t('settings:deleteAll.word');
 
-export function DeleteAllDialog({ visible, clips, onClose, onDeleted }: { visible: boolean; clips: readonly Clip[]; onClose: () => void; onDeleted: () => void }) {
-  return visible ? <Open clips={clips} onClose={onClose} onDeleted={onDeleted} /> : null;
+export function DeleteAllDialog({ visible, onClose, onDeleted }: { visible: boolean; onClose: () => void; onDeleted: () => void }) {
+  return visible ? <Open onClose={onClose} onDeleted={onDeleted} /> : null;
 }
 
-function Open({ clips, onClose, onDeleted }: { clips: readonly Clip[]; onClose: () => void; onDeleted: () => void }) {
+function Open({ onClose, onDeleted }: { onClose: () => void; onDeleted: () => void }) {
   const { colors, radius, shadows } = useTheme();
   const { width, height, fontScale } = useWindowDimensions();
   const insets = useSafeAreaInsets();
@@ -42,7 +42,9 @@ function Open({ clips, onClose, onDeleted }: { clips: readonly Clip[]; onClose: 
     setBusy(true);
     player.stop();
     try {
-      await deleteClips(clips.map((c) => c.id));
+      // B-302: the kill-safe delete (src/db/services/deleteAll.ts), not the per-clip one — killed half-way, the files
+      // of rows already gone would stay forever.
+      deleteAllClips();
       onDeleted();
     } catch {
       once.current = false;

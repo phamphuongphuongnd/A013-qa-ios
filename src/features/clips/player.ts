@@ -2,8 +2,11 @@
  * One clip plays at a time through the engine's simple file player (audioIO.play): the ▶ of a library row (S-11) and the
  * big player of S-07 share this store, so starting one stops the other. Progress lives here, read only by the parts that
  * draw it (the playing row's thin bar, the big player) — the list itself re-renders only when the playing clip changes.
+ * The app going to the background pauses it (product brief "Ra nền → dừng phát", TC-234 / TC-323, B-600): ▶ goes on from
+ * there once back, like the Studio's preview stops on its own AppState listener.
  */
 import { useSyncExternalStore } from 'react';
+import { AppState, type NativeEventSubscription } from 'react-native';
 
 import * as audioIO from '@/engine/audioIO';
 import type { RelPath } from '@/engine/types';
@@ -20,6 +23,7 @@ const IDLE: PlayerState = { id: null, playing: false, positionMs: 0, durationMs:
 let state: PlayerState = IDLE;
 const listeners = new Set<() => void>();
 let wired = false;
+let appState: NativeEventSubscription | null = null;
 /** Bumped on every start / stop: a late answer from an older play() is ignored. */
 let ticket = 0;
 
@@ -36,6 +40,14 @@ function wire() {
   });
   audioIO.onPlayEnd(() => {
     if (state.id != null) set({ playing: false, positionMs: 0 });
+  });
+  // Paused by the engine (headphones / Bluetooth gone, a call — B-700): ▶ again, the position kept, toggle goes on from it.
+  audioIO.onPlayInterrupted(() => {
+    if (state.id != null && state.playing) set({ playing: false });
+  });
+  // The app going to the background pauses too (B-600).
+  appState = AppState.addEventListener('change', (next) => {
+    if (next === 'background') pause();
   });
 }
 
@@ -116,4 +128,6 @@ export function resetPlayer(): void {
   ticket = 0;
   state = IDLE;
   wired = false;
+  appState?.remove();
+  appState = null;
 }

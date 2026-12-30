@@ -121,6 +121,12 @@ export async function deleteClips(ids: number[]) {
   const gone = new Set(ids);
   set(fake.clips.filter((c) => !gone.has(c.id) && !(c.sourceId != null && gone.has(c.sourceId))));
 }
+/** As the real facade (src/db/services/deleteAll.ts): every clip at once, synchronous; throws when nothing was deleted. */
+export function deleteAllClips() {
+  if (fake.failDelete) throw new Error('delete');
+  fake.deleted.push(fake.clips.map((c) => c.id));
+  set([]);
+}
 export async function setClipVideo(id: number, video: ClipVideo) {
   fake.videos.push([id, video]);
   set(fake.clips.map((c) => (c.id === id ? { ...c, video } : c)));

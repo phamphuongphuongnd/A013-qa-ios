@@ -1,0 +1,46 @@
+appId: com.mandaglobalvn.warblebox
+name: play-background
+---
+# B-600 / B-700 (F-17 iOS, TC-234 / TC-323 on iOS): a clip playing on S-07, the app goes to the background (Home button), comes back →
+# the big button is in the Play state (not ❚❚ Pause) and the clip is not still running. Uses the 2-minute clip 35-import-long imported,
+# so it cannot end by itself during the test.
+- runFlow: ../../helpers/open-app.yaml
+- tapOn:
+    id: "tab-clips"
+- extendedWaitUntil:
+    visible:
+      id: "row-[0-9]+"
+    timeout: 20000
+- tapOn:
+    text: "long.*"
+- extendedWaitUntil:
+    visible:
+      id: "big-play"
+    timeout: 20000
+- tapOn:
+    id: "big-play"
+# playing: the button now reads "Pause"
+- extendedWaitUntil:
+    visible:
+      id: "big-play"
+      text: "Pause"
+    timeout: 15000
+- takeScreenshot: tc-bg-01-playing
+- pressKey: home
+- runFlow:
+    file: ../../helpers/wb-pause.yaml
+    env:
+      MS: "3000"
+- launchApp:
+    stopApp: false
+- extendedWaitUntil:
+    visible:
+      id: "big-play"
+    timeout: 30000
+- takeScreenshot: tc-bg-02-back
+- assertVisible:
+    id: "big-play"
+    text: "Play"
+- assertNotVisible:
+    id: "big-play"
+    text: "Pause"

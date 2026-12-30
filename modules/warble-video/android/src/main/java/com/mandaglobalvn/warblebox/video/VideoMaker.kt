@@ -5,7 +5,9 @@ import android.media.MediaCodec
 import android.media.MediaCodecInfo
 import android.media.MediaFormat
 import android.media.MediaMuxer
+import android.os.Bundle
 import android.util.Log
+import com.mandaglobalvn.warblebox.video.core.BitrateGovernor
 import com.mandaglobalvn.warblebox.video.core.Envelope
 import com.mandaglobalvn.warblebox.video.core.EnvelopeBuilder
 import com.mandaglobalvn.warblebox.video.core.Layout
@@ -72,6 +74,9 @@ class VideoMaker(
   data class Result(val bytes: Long, val durationMs: Long, val frames: Int, val renderMs: Long, val rotated: Boolean)
 
   private var videoEnc: MediaCodec? = null
+  /** Holds the video near Space.VIDEO_BPS when the encoder misses its configured rate (B-601). */
+  private var governor: BitrateGovernor? = null
+  private var videoSetup = ""
   private var audioEnc: MediaCodec? = null
   private var muxer: MediaMuxer? = null
   private var muxStarted = false
@@ -141,6 +146,10 @@ class VideoMaker(
       muxStarted = false
       releaseAll()
       if (tmp.length() <= 0) throw IOException("Empty video")
+      governor?.let {
+        Log.i(TAG, "bitrate $videoSetup target=${it.targetBps} final=${it.requestedBps} adjustments=${it.adjustments} " +
+          "video=${it.averageBps(1_000_000L / Layout.FPS).toLong()} bps file=${tmp.length()} B")
+      }
 
       spec.out.parentFile?.mkdirs()
       spec.out.delete()
@@ -212,17 +221,18 @@ class VideoMaker(
       setInteger(MediaFormat.KEY_COLOR_FORMAT, MediaCodecInfo.CodecCapabilities.COLOR_FormatSurface)
       setInteger(MediaFormat.KEY_FRAME_RATE, Layout.FPS)
       setInteger(MediaFormat.KEY_I_FRAME_INTERVAL, 2)
-      val ec = caps.encoderCapabilities
-      if (ec?.isBitrateModeSupported(MediaCodecInfo.EncoderCapabilities.BITRATE_MODE_CBR) == true) {
-        setInteger(MediaFormat.KEY_BITRATE_MODE, MediaCodecInfo.EncoderCapabilities.BITRATE_MODE_CBR)
-        setInteger(MediaFormat.KEY_BIT_RATE, Space.VIDEO_BPS)
-      } else {
-        if (ec?.isBitrateModeSupported(MediaCodecInfo.EncoderCapabilities.BITRATE_MODE_VBR) == true) {
-          setInteger(MediaFormat.KEY_BITRATE_MODE, MediaCodecInfo.EncoderCapabilities.BITRATE_MODE_VBR)
-        }
-        setInteger(MediaFormat.KEY_BIT_RATE, Space.VBR_BPS)
-      }
     }
+    val ec = caps.encoderCapabilities
+    val mode = when {
+      ec?.isBitrateModeSupported(MediaCodecInfo.EncoderCapabilities.BITRATE_MODE_CBR) == true -> MediaCodecInfo.EncoderCapabilities.BITRATE_MODE_CBR
+      ec?.isBitrateModeSupported(MediaCodecInfo.EncoderCapabilities.BITRATE_MODE_VBR) == true -> MediaCodecInfo.EncoderCapabilities.BITRATE_MODE_VBR
+      else -> -1
+    }
+    val startBps = if (mode == MediaCodecInfo.EncoderCapabilities.BITRATE_MODE_CBR) Space.VIDEO_BPS else Space.VBR_BPS
+    if (mode >= 0) format.setInteger(MediaFormat.KEY_BITRATE_MODE, mode)
+    format.setInteger(MediaFormat.KEY_BIT_RATE, startBps)
+    governor = BitrateGovernor(Space.VIDEO_BPS, startBps)
+    videoSetup = "${enc.codecInfo.name} mode=${MODE_NAMES[mode] ?: "default"} start=$startBps range=${vc?.bitrateRange}"
     enc.configure(format, null, null, MediaCodec.CONFIGURE_FLAG_ENCODE)
     val surface = enc.createInputSurface()
     enc.start()
@@ -356,6 +366,7 @@ class VideoMaker(
               info.presentationTimeUs = max(0L, info.presentationTimeUs - primingUs)
             }
           }
+          if (isVideo && info.size > 0) governor?.onSample(info.presentationTimeUs, info.size, info.flags and MediaCodec.BUFFER_FLAG_KEY_FRAME != 0)?.let { setVideoBitrate(enc, it) }
           if (info.size > 0) {
             ob.position(info.offset)
             ob.limit(info.offset + info.size)
@@ -368,6 +379,15 @@ class VideoMaker(
           }
         }
       }
+    }
+  }
+
+  /** Asks the running encoder for a new rate; an encoder that refuses keeps its own (logged with the result). */
+  private fun setVideoBitrate(enc: MediaCodec, bps: Int) {
+    try {
+      enc.setParameters(Bundle().apply { putInt(MediaCodec.PARAMETER_KEY_VIDEO_BITRATE, bps) })
+    } catch (e: Throwable) {
+      Log.w(TAG, "setParameters bitrate $bps: ${e.message}")
     }
   }
 
@@ -423,5 +443,10 @@ class VideoMaker(
     const val PASS1_SHARE = 0.05
     /** Samples per AAC-LC access unit. */
     const val AAC_FRAME = 1024L
+    val MODE_NAMES = mapOf(
+      MediaCodecInfo.EncoderCapabilities.BITRATE_MODE_CQ to "CQ",
+      MediaCodecInfo.EncoderCapabilities.BITRATE_MODE_VBR to "VBR",
+      MediaCodecInfo.EncoderCapabilities.BITRATE_MODE_CBR to "CBR",
+    )
   }
 }
