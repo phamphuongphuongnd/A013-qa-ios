@@ -30,7 +30,9 @@ jobs:
           xcrun simctl boot "$UDID" || true
           xcrun simctl bootstatus "$UDID" -b
           set +e
-          xcrun simctl spawn "$UDID" "$PWD/build/ios-sim/warble-cli" golden "$PWD/modules/warble-dsp/cpp/test/golden.txt" 2>&1 | tee out/golden-ios-sim.txt
+          # an iOS CMake executable is a bundle: build/ios-sim/warble-cli.app/warble-cli (the simulator refuses a bare path)
+          CLI=$(find "$PWD/build/ios-sim" -type f -name warble-cli | head -1); echo "CLI=$CLI"
+          xcrun simctl spawn "$UDID" "$CLI" golden "$PWD/modules/warble-dsp/cpp/test/golden.txt" 2>&1 | tee out/golden-ios-sim.txt
           echo "ios-sim exit ${PIPESTATUS[0]}" | tee -a out/golden-ios-sim.txt
       - name: Verdict
         run: |
