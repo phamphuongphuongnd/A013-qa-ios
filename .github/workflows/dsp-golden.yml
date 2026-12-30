@@ -4,10 +4,11 @@
 name: dsp-golden
 on:
   push:
-    branches: [dsp-golden]
+    branches: [dsp-golden, dsp-golden-intel]
 jobs:
   golden:
-    runs-on: macos-26
+    # arm64 macOS queues for hours when GitHub is short of capacity: a branch named dsp-golden-intel runs on the Intel pool
+    runs-on: ${{ contains(github.ref_name, 'intel') && 'macos-15-intel' || 'macos-26' }}
     timeout-minutes: 30
     steps:
       - uses: actions/checkout@v4
@@ -24,7 +25,7 @@ jobs:
         run: |
           set -eux
           cmake -S modules/warble-dsp/cpp -B build/ios-sim -DCMAKE_SYSTEM_NAME=iOS -DCMAKE_OSX_SYSROOT=iphonesimulator \
-            -DCMAKE_OSX_ARCHITECTURES=arm64 -DCMAKE_OSX_DEPLOYMENT_TARGET=16.4 -DCMAKE_BUILD_TYPE=Release
+            -DCMAKE_OSX_ARCHITECTURES="$(uname -m)" -DCMAKE_OSX_DEPLOYMENT_TARGET=16.4 -DCMAKE_BUILD_TYPE=Release
           cmake --build build/ios-sim -j 3
           UDID=$(xcrun simctl list devices available -j | python3 -c "import json,sys;d=json.load(sys.stdin)['devices'];print(next(x['udid'] for k,v in d.items() if 'iOS' in k for x in v if x['name'].startswith('iPhone')))")
           xcrun simctl boot "$UDID" || true
