@@ -16,4 +16,5 @@ export interface ClipEngine {
   recoverPartial(): Promise<RecordingResult | null>;
 }
 
-export type ClipDeps = Pick<AppDeps, 'db' | 'files' | 'clock' | 'token'> & { engine: ClipEngine };
+/** `emptyCache`: only Delete all uses it (B-860); test deps may leave it out. */
+export type ClipDeps = Pick<AppDeps, 'db' | 'files' | 'clock' | 'token' | 'emptyCache'> & { engine: ClipEngine };

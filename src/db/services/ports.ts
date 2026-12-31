@@ -56,4 +56,9 @@ export interface AppDeps {
   token(): string;
   /** The phone's ISO country; null = unknown. */
   region(): string | null;
+  /**
+   * Empties the app's folders in the phone's CACHE directory (outside `files`: shared copies, preview PCM…) — Delete all
+   * calls it (B-860). Never throws. Optional: Jest fakes and helpers that never delete everything leave it out.
+   */
+  emptyCache?(): void;
 }

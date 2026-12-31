@@ -43,6 +43,7 @@ function D(): ClipDeps {
       files: appDeps.files,
       clock: appDeps.clock,
       token: appDeps.token,
+      emptyCache: appDeps.emptyCache,
       engine: {
         renderToWav: (...a) => dsp.renderToWav(...a),
         cancelRender: () => dsp.cancelRender(),
@@ -251,10 +252,14 @@ export function trimRenderCacheNow(): void {
 
 // ── Delete all (S-12) ────────────────────────────────────────────────────────
 /**
- * Every clip, voice, video, favorite, draft and the render cache (src/db/services/deleteAll.ts: safe against a kill).
- * Ringtones already saved to the phone (MediaStore) are outside the app and stay. Throws only when nothing was deleted.
+ * Every clip, voice, video, favorite, draft and the render cache (src/db/services/deleteAll.ts: safe against a kill), and
+ * the app's folders in the phone's cache (B-860: shared copies, Studio preview PCM). Ringtones already saved to the phone
+ * (MediaStore) are outside the app and stay. Throws only when nothing was deleted.
  */
 export function deleteAllClips(): void {
+  // A preview that played to its end keeps its PCM file open (and on disk) until it is stopped: the native side unlinks it
+  // on stop, the cache wipe below takes the folder.
+  dsp.stopPreview();
   deleteAllData(D());
   changed(...TABLE_NAMES);
 }

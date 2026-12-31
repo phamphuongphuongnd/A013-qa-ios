@@ -10,6 +10,8 @@ import { push } from '@/navigation/push';
 import { dropPickedCopy } from '@/features/settings/cacheNative';
 import { routes } from '@/routes';
 
+import { photoPickerName } from './rules';
+
 const names = new Map<string, string>();
 
 /** The name the picker gave a URI (S-10 shows it, the original is named after it). */
@@ -49,7 +51,7 @@ export function chooseVideo(): Promise<boolean> {
   return guarded(async () => {
     const r = await ImagePicker.launchImageLibraryAsync({ mediaTypes: ['videos'], allowsEditing: false, allowsMultipleSelection: false, quality: 1 });
     const a = r.canceled ? null : r.assets?.[0];
-    return a ? { uri: a.uri, name: a.fileName, kind: 'video' } : null;
+    return a ? { uri: a.uri, name: photoPickerName(a.fileName), kind: 'video' } : null;
   });
 }
 

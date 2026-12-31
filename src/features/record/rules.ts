@@ -121,6 +121,17 @@ export function isMachineName(name: string | null | undefined): boolean {
 }
 
 /**
+ * The name "Choose a video" keeps from the system photo picker. Android's Photo Picker hides the real file name and
+ * reports "<MediaStore id>.<ext>" ("31.mp4" on a phone with few videos, B-830): a name of digits only from it is a
+ * machine name however short. Only the photo picker: "Open a file" keeps a user's own "2024.m4a" (isMachineName).
+ */
+export function photoPickerName(name: string | null | undefined): string | undefined {
+  if (!name) return undefined;
+  const base = name.replace(/\.[A-Za-z0-9]{1,5}$/, '').trim();
+  return /^\d+$/.test(base) ? undefined : name;
+}
+
+/**
  * The clip's name for an import (product.md §3.6: the file name without its extension): the picker's name, else the
  * engine's probe name — unless it is a machine name; then undefined (the data facade names it "Recording N").
  */

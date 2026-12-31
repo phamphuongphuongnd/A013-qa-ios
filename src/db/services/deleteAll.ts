@@ -15,6 +15,10 @@
  * The mark can't be written (phone full): the delete goes on — it is how the user frees space. The only thing lost is the
  * short moment before the rows' transaction commits: killed there, nothing has been deleted and everything still shows.
  * After it, `deletePending` alone is enough.
+ *
+ * The phone's cache folder (B-860: shared copies named after the clip, Studio preview PCM) is emptied with the temporary
+ * folders, before the rows go — so a kill there leaves the mark, and the next start empties it again. It holds no row's
+ * file, so `deletePending` does not list it; a start that completes a cut-off delete empties it once more.
  */
 import { deleteAllRows, type TableName } from '@/db/repos/data';
 import { getSetting, resetSettings, updateSettings, type DeletePending } from '@/db/repos/settings';
@@ -22,7 +26,7 @@ import { getSetting, resetSettings, updateSettings, type DeletePending } from '@
 import { APP_ROOTS, DELETE_ALL_MARK, TEMP_DIRS, assertAppPath } from './paths';
 import type { AppDeps, FileStore } from './ports';
 
-type Deps = Pick<AppDeps, 'db' | 'files'>;
+type Deps = Pick<AppDeps, 'db' | 'files' | 'emptyCache'>;
 
 /**
  * Warblebox's "Delete all clips" (product.md §3.9) removes recordings, voices, videos (+ favorites, drafts, the name
@@ -81,9 +85,20 @@ const isAppPath = (p: string) => {
   }
 };
 
+/** The phone's cache folder (see the file comment). Never throws. */
+function emptyCache(deps: Deps): void {
+  try {
+    deps.emptyCache?.();
+  } catch {
+    // Cache only: the next delete / start tries again.
+  }
+}
+
 /** The rows in one transaction, then the files. Throws only when the rows could not be deleted (nothing is lost then). */
-function wipe({ db, files }: Deps, token: string): void {
+function wipe(deps: Deps, token: string): void {
+  const { db, files } = deps;
   // Temporary files first: on a full phone SQLite needs a little room to delete.
+  emptyCache(deps);
   for (const dir of TEMP_DIRS) files.deleteDir(dir);
   const pending: DeletePending = { token, files: APP_ROOTS.flatMap((root) => files.list(root)) };
   try {
@@ -98,7 +113,7 @@ function wipe({ db, files }: Deps, token: string): void {
   } catch {
     // finishFiles / the next start.
   }
-  finishFiles({ db, files }, pending);
+  finishFiles(deps, pending);
 }
 
 /** The files of a delete whose rows are gone. Never throws. */
@@ -124,7 +139,7 @@ function finishFiles({ db, files }: Deps, pending: DeletePending): DeleteAllStat
 }
 
 /** S-12 "Delete all clips": every row but the settings (KEPT), every file of the app. */
-export function deleteAllData(deps: Pick<AppDeps, 'db' | 'files' | 'token'>): void {
+export function deleteAllData(deps: Pick<AppDeps, 'db' | 'files' | 'token' | 'emptyCache'>): void {
   wipe(deps, writeMark(deps.files, deps.token()));
 }
 
@@ -144,7 +159,12 @@ export function finishDeleteAll(deps: Deps, beforeScreens: boolean): DeleteAllSt
       }
       dropMark(deps.files);
     }
-    if (pending) return finishFiles(deps, pending);
+    if (pending) {
+      // Killed after the rows went: the cache was emptied before them, once more in case something refused. Not on the
+      // later call: the user is in the app again and may have just shared a new clip.
+      if (beforeScreens) emptyCache(deps);
+      return finishFiles(deps, pending);
+    }
     if (!token && deps.files.exists(DELETE_ALL_MARK)) deps.files.deleteFile(DELETE_ALL_MARK);
   } catch {
     // The rows could not be deleted: everything still shows, the user can press again.

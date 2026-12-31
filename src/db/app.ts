@@ -10,6 +10,7 @@ import { useEffect, useState } from 'react';
 import { AppState } from 'react-native';
 
 import { localDate, type IsoDate } from '@/domain/dates';
+import { emptyCache } from '@/features/settings/cacheNative';
 
 import { db } from './client';
 import { getSettings, type AppSettings } from './repos/settings';
@@ -26,6 +27,7 @@ export const appDeps: AppDeps = {
   clock: { now: () => new Date() },
   token: () => hex(getRandomBytes(4)),
   region: () => getLocales()[0]?.regionCode ?? null,
+  emptyCache,
 };
 
 /** The phone's local day; changes at midnight, when the app comes back, and when the clock or time zone is changed. */

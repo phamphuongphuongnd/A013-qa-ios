@@ -6,7 +6,7 @@ import { db } from '@/db';
 import { finishDeleteAll } from '@/db/services/deleteAll';
 import { cleanUpOnStart } from '@/db/services/housekeeping';
 import { expoFileStore } from '@/db/services/native/expoFiles';
-import { dropLeftPicks } from '@/features/settings/cacheNative';
+import { dropLeftPicks, emptyCache } from '@/features/settings/cacheNative';
 import { perfMark } from '@/perf/marks';
 
 /**
@@ -15,7 +15,8 @@ import { perfMark } from '@/perf/marks';
  * `beforeScreens`: true for the call at app start, false for the later one (housekeeping).
  */
 export async function runStartupRecovery(beforeScreens = true): Promise<void> {
-  finishDeleteAll({ db, files: expoFileStore }, beforeScreens);
+  // Not dsp.stopPreview(): nothing plays this early, and loading the native module here would slow the cold start.
+  finishDeleteAll({ db, files: expoFileStore, emptyCache }, beforeScreens);
 }
 
 /** Lets the JS thread draw / take a tap between two jobs. */

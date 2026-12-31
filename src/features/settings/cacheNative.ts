@@ -2,12 +2,29 @@
 import { Directory, File, Paths } from 'expo-file-system';
 
 const MIN_AGE_MS = 10_000;
-/** Last exported backup · picked backups · picked pictures · pictures being resized · last PDF / CSV export · expo-print · last shared copy. */
-const FOLDERS = ['backup', 'DocumentPicker', 'ImagePicker', 'ImageManipulator', 'export', 'Print', 'share'];
+/**
+ * Every folder the app or its libraries make in the cache (B-860: Delete all left `share` and `warble-dsp` behind):
+ * last exported backup · picked backups · picked pictures · pictures being resized · last PDF / CSV export · expo-print ·
+ * last shared copy (src/features/clips/shareCopy.ts) · Studio preview PCM (modules/warble-dsp, Android) · sound-wave
+ * video frames being encoded (modules/warble-video, Android). A test checks every native module's cache folder is here.
+ * On iOS the two native folders are in tmp/, not here: the preview file is unlinked when the preview stops
+ * (wb_player_close), and both are emptied when their module loads.
+ */
+export const CACHE_FOLDERS = [
+  'backup',
+  'DocumentPicker',
+  'ImagePicker',
+  'ImageManipulator',
+  'export',
+  'Print',
+  'share',
+  'warble-dsp',
+  'warble-video',
+] as const;
 
 /** Delete all: nothing of the user's stays behind in the cache either. Never throws. */
 export function emptyCache(): void {
-  for (const name of FOLDERS) {
+  for (const name of CACHE_FOLDERS) {
     try {
       const dir = new Directory(Paths.cache, name);
       if (dir.exists) dir.delete();
